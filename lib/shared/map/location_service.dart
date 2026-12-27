@@ -1,0 +1,27 @@
+import 'package:geolocator/geolocator.dart';
+
+/// 현재 위치. 실패하면 사용자에게 보여줄 이유를 담아 던진다.
+class LocationFailure implements Exception {
+  const LocationFailure(this.message);
+  final String message;
+}
+
+/// [ask] 가 false 면 이미 허용된 경우에만 위치를 읽는다.
+Future<Position?> currentPosition({bool ask = true}) async {
+  var permission = await Geolocator.checkPermission();
+  if (permission == LocationPermission.denied && ask) permission = await Geolocator.requestPermission();
+  if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+    if (!ask) return null;
+    throw const LocationFailure('위치 권한이 꺼져 있어요. 설정에서 허용해주세요');
+  }
+  if (!await Geolocator.isLocationServiceEnabled()) {
+    if (!ask) return null;
+    throw const LocationFailure('기기의 위치 서비스를 켜주세요');
+  }
+  try {
+    return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 10)));
+  } catch (_) {
+    if (!ask) return null;
+    throw const LocationFailure('현재 위치를 찾지 못했어요');
+  }
+}

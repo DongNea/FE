@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/constants/assets.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/common.dart';
+import '../../map/presentation/map_header.dart';
+import '../data/record_style.dart';
+import 'record_customize_screen.dart';
+import 'record_item_sheet.dart';
+import 'record_map.dart';
+import 'record_style_controls.dart';
+
+class RecordScreen extends StatefulWidget {
+  const RecordScreen({super.key});
+
+  @override
+  State<RecordScreen> createState() => _RecordScreenState();
+}
+
+class _RecordScreenState extends State<RecordScreen> {
+  bool _video = true;
+  int _period = 0;
+  DateTimeRange? _range;
+  RecordStyle _style = const RecordStyle();
+
+  /// 선택한 기간을 '2026.11.23 ~ 12.23' 형태로 만든다.
+  String get _periodLabel {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final (start, end) = switch (_period) {
+      0 => (DateTime(today.year, today.month, today.day - (today.weekday - 1)), today),
+      1 => (DateTime(today.year, today.month), today),
+      2 => (DateTime(today.year, today.month - 3, today.day), today),
+      _ => (_range?.start ?? today, _range?.end ?? today),
+    };
+    String two(int v) => v.toString().padLeft(2, '0');
+    final endYear = start.year == end.year ? '' : '${end.year}.';
+    return '${start.year}.${two(start.month)}.${two(start.day)} ~ $endYear${two(end.month)}.${two(end.day)}';
+  }
+
+  Future<void> _openStyle() async {
+    final style = await showRecordStyleSheet(context, _style);
+    if (style != null && mounted) setState(() => _style = style);
+  }
+
+  Widget _format(bool video, String icon, String title, String body) {
+    final selected = _video == video;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _video = video),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primaryLight : AppColors.fill,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: selected ? AppColors.primary : AppColors.gray200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AppIcon(icon),
+                  const SizedBox(width: 3),
+                  Text(title, style: ts(14, weight: semiBold)),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(body, style: ts(12, color: AppColors.gray500)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned.fill(child: RecordMap(style: _style, onVisitTap: () => showRecordItem(context))),
+          MapHeader(category: null, onCategory: (_) {}, onQuery: (_) {}),
+          Positioned(
+            right: 24,
+            top: top + 122,
+            child: RoundIconButton(AppIcons.layers, label: '모양 설정', onTap: _openStyle),
+          ),
+          DraggableScrollableSheet(
+            initialChildSize: 0.66,
+            minChildSize: 0.15,
+            maxChildSize: 0.8,
+            builder: (context, controller) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const AppIcon(AppIcons.pinWhite, size: 22),
+                    label: Text(
+                      '지도보기',
+                      style: ts(14, weight: semiBold, color: Colors.white),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                    ),
+                    child: ListView(
+                      controller: controller,
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                      children: [
+                        const SheetHandle(),
+                        Text('탐험 기록 저장하기', style: ts(18, weight: semiBold)),
+                        Text('내 동네 탐험을 영상이나 이미지로 남겨보세요', style: ts(14, color: AppColors.gray500)),
+                        const SizedBox(height: 24),
+                        Text('저장형식', style: ts(16, weight: semiBold)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            _format(true, AppIcons.play, '영상', '경로를 따라 프로필 이동'),
+                            const SizedBox(width: 10),
+                            _format(false, AppIcons.image, '이미지', '지도 모습 그대로 이미지 저장'),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Text('범위 (지역)', style: ts(16, weight: semiBold)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            PillChip('내 탐험 전체', fontSize: 14, outlined: false, selected: true, onTap: () {}),
+                            const SizedBox(width: 4),
+                            PillChip(
+                              '지역설정하기',
+                              fontSize: 14,
+                              outlined: false,
+                              selected: false,
+                              onTap: () => showNotReady(context),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Text('기간', style: ts(16, weight: semiBold)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 4,
+                          children: [
+                            for (final (i, label) in ['이번주', '이번달', '최근 3개월'].indexed)
+                              PillChip(
+                                label,
+                                fontSize: 14,
+                                outlined: false,
+                                selected: _period == i,
+                                onTap: () => setState(() => _period = i),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final range = await showDateRangePicker(
+                              context: context,
+                              firstDate: DateTime(2026),
+                              lastDate: DateTime.now(),
+                            );
+                            if (range != null && mounted) {
+                              setState(() {
+                                _range = range;
+                                _period = -1;
+                              });
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            alignment: Alignment.centerLeft,
+                            side: const BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          icon: const AppIcon(AppIcons.calendar, size: 20),
+                          label: Text(
+                            _period == -1 ? _periodLabel : '기간 직접설정',
+                            style: ts(14, weight: medium, color: AppColors.gray600),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        PrimaryButton(
+                          '제작하기',
+                          onPressed: () {
+                            Navigator.of(context)
+                                .push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    RecordCustomizeScreen(video: _video, style: _style, periodLabel: _periodLabel),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

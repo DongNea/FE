@@ -1,0 +1,117 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/constants/assets.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/profile_avatar.dart';
+import '../../auth/data/auth_repository.dart';
+import '../../auth/presentation/login_screen.dart';
+import 'profile_edit_screen.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key, required this.auth});
+  final AuthRepository auth;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  String _nickname = '';
+
+  String? _photo;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final nickname = await widget.auth.nickname();
+    final photo = await widget.auth.photoPath();
+    if (!mounted) return;
+    setState(() {
+      _nickname = nickname;
+      _photo = photo;
+    });
+  }
+
+  Future<void> _edit() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileEditScreen(auth: widget.auth)));
+    await _load();
+  }
+
+  Future<bool> _confirm(String title, String message) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('확인')),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _logout() async {
+    if (!await _confirm('로그아웃', '로그아웃할까요?')) return;
+    await widget.auth.logout();
+    if (!mounted) return;
+    Navigator.of(context)
+        .pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => LoginScreen(auth: widget.auth)), (_) => false);
+  }
+
+  Future<void> _delete() async {
+    final ok = await _confirm('계정탈퇴', '내가 만든 아이템은 "탈퇴한 회원"으로 남고, 나머지 정보는 모두 삭제돼요.');
+    if (ok && mounted) showNotReady(context, '탈퇴 API가 아직 없어요');
+  }
+
+  Widget _row(String label, VoidCallback onTap) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    title: Text(label, style: ts(16, weight: medium)),
+    trailing: const AppIcon(AppIcons.chevronRight),
+    onTap: onTap,
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: const AppTopBar('설정'),
+    body: ListView(
+      children: [
+        const SizedBox(height: 30),
+        Center(
+          child: GestureDetector(onTap: _edit, child: ProfileAvatar(path: _photo)),
+        ),
+        const SizedBox(height: 15),
+        GestureDetector(
+          onTap: _edit,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(_nickname, style: ts(20, weight: medium)),
+              const SizedBox(width: 2),
+              const AppIcon(AppIcons.edit, size: 20),
+            ],
+          ),
+        ),
+        const Divider(height: 64, thickness: 9, color: AppColors.fill),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('계정', style: ts(20, weight: semiBold)),
+              const SizedBox(height: 12),
+              _row('로그아웃', _logout),
+              _row('계정탈퇴', _delete),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}

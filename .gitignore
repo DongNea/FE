@@ -1,0 +1,19 @@
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+.DS_Store
+*.log
+.env*
+*.keystore
+*.jks
+android/key.properties
+_to_delete*
+
+# 앱 키 (커밋 금지)
+env.json
+
+# 개인 IDE 설정, 업로드용 스크립트
+.idea/
+*.iml
+push.sh

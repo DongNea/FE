@@ -1,0 +1,216 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../../core/constants/assets.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/models/models.dart';
+import '../../../shared/widgets/common.dart';
+import '../data/receipt_service.dart';
+import 'item_create_screen.dart';
+import 'reward_screen.dart';
+
+/// 스캔 중 → 인증 정보 확인. 인식에 실패하면 true 를 돌려주며 닫힌다.
+class ReceiptScanScreen extends StatefulWidget {
+  const ReceiptScanScreen({super.key, required this.path, this.store});
+  final String path;
+  final Store? store;
+
+  @override
+  State<ReceiptScanScreen> createState() => _ReceiptScanScreenState();
+}
+
+class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTickerProviderStateMixin {
+  final _service = ReceiptService();
+  late final _bob = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  ReceiptInfo? _info;
+  bool _confirming = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _recognize();
+  }
+
+  Future<void> _recognize() async {
+    try {
+      final info = await _service.recognize(widget.path, widget.store);
+      if (!mounted) return;
+      _bob.stop();
+      setState(() => _info = info);
+    } on ReceiptFailure {
+      // 사용자가 이미 뒤로 나갔으면 다른 화면을 닫지 않는다.
+      if (mounted) Navigator.pop(context, true);
+    }
+  }
+
+  Future<void> _confirm() async {
+    setState(() => _confirming = true);
+    await _service.markUsed(_info!);
+    if (!mounted) return;
+    final store = widget.store;
+    final firstVisit = store == null || store.state == PinState.undiscovered;
+    final name = _info!.storeName;
+    // 인증이 끝나면 카메라·확인 화면은 지워서, 뒤로 가면 지도로 돌아간다.
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => firstVisit ? ItemCreateScreen(storeName: name) : RewardScreen(storeName: name),
+      ),
+      (route) => route.isFirst,
+    );
+  }
+
+  @override
+  void dispose() {
+    _bob.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final info = _info;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppTopBar(info == null ? '' : '인증 정보 확인'),
+      body: SafeArea(child: info == null ? _scanning() : _result(info)),
+    );
+  }
+
+  Widget _scanning() {
+    Widget line(double width) => Container(
+      width: width,
+      height: 13,
+      margin: const EdgeInsets.only(bottom: 7),
+      decoration: BoxDecoration(color: const Color(0xFFE9EBF2), borderRadius: BorderRadius.circular(5)),
+    );
+    return Align(
+      alignment: Alignment.topCenter,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 390,
+          height: 460,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 20,
+                child: Text('영수증 정보 스캔 중....', textAlign: TextAlign.center, style: ts(22, weight: semiBold, height: 1.4)),
+              ),
+              Positioned(
+                left: 80,
+                top: 127,
+                child: Container(
+                  width: 229,
+                  height: 282,
+                  padding: const EdgeInsets.fromLTRB(15, 22, 15, 0),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: const Color(0xFFE0E5EC)),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.white, Color(0xFFEFF1F4)],
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Text(
+                          'RECEIPT',
+                          style: ts(16, weight: semiBold, color: const Color(0xFFA1ADC0)).copyWith(letterSpacing: 2.9),
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                      line(197),
+                      line(197),
+                      line(95),
+                      const SizedBox(height: 17),
+                      line(197),
+                      line(95),
+                    ],
+                  ),
+                ),
+              ),
+              AnimatedBuilder(
+                animation: _bob,
+                builder: (_, child) => Positioned(left: 204 - _bob.value * 40, top: 257 + _bob.value * 14, child: child!),
+                child: SvgPicture.asset(AppIcons.receiptMagnifier, width: 189, height: 206),
+              ),
+              Positioned(left: 317, top: 254, child: SvgPicture.asset(AppIcons.receiptStar, width: 35, height: 35)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _result(ReceiptInfo info) {
+    Widget row(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          Text(label, style: ts(16, weight: medium, color: const Color(0xFF6F788E))),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(value, textAlign: TextAlign.right, style: ts(16, weight: semiBold)),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+            children: [
+              Text('영수증 내용을 스캔했어요\n내용을 확인해주세요', style: ts(22, weight: semiBold, height: 1.4)),
+              const SizedBox(height: 31),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.file(File(widget.path), height: 206, width: double.infinity, fit: BoxFit.cover),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7F8FB),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE0E5EC)),
+                ),
+                child: Column(
+                  children: [
+                    row('매장명', info.storeName),
+                    row('주소', info.address),
+                    row('결제 일시', info.paidAt),
+                    row('결제 금액', info.amount),
+                    row('승인 번호', info.approvalNumber),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: PrimaryButton(
+                  '다시 촬영',
+                  color: const Color(0xFFF7F8FB),
+                  textColor: AppColors.gray600,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: PrimaryButton('인증하기', onPressed: _confirming ? null : _confirm)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
