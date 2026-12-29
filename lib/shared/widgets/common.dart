@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/constants/assets.dart';
 import '../../core/theme/app_theme.dart';
 import '../models/models.dart';
+import 'game_ui.dart';
 
 class AppIcon extends StatelessWidget {
   const AppIcon(this.asset, {super.key, this.size = 24});
@@ -46,6 +47,7 @@ class Sprite extends StatelessWidget {
   }
 }
 
+/// 최종 디자인의 게임풍 버튼. 색을 따로 주면(연회색·검정) 보조 버튼 모양이 된다.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton(
     this.label, {
@@ -59,18 +61,14 @@ class PrimaryButton extends StatelessWidget {
   final Color color, textColor;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: 56,
-    child: FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: color,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      child: Text(
+  Widget build(BuildContext context) => Opacity(
+    opacity: onPressed == null ? 0.45 : 1,
+    child: SizedBox(
+      width: double.infinity,
+      child: GameButton(
         label,
-        style: ts(18, weight: semiBold, color: textColor),
+        kind: color == AppColors.fill || color == const Color(0xFFF7F8FB) ? GameButtonKind.secondary : GameButtonKind.primary,
+        onTap: onPressed,
       ),
     ),
   );
@@ -116,7 +114,7 @@ class PillChip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
       decoration: BoxDecoration(
-        color: selected ? AppColors.black : (outlined ? Colors.white : AppColors.fill),
+        color: selected ? const Color(0xFF856255) : (outlined ? Colors.white : const Color(0xFFFFF5F1)),
         borderRadius: BorderRadius.circular(100),
         border: outlined && !selected ? Border.all(color: AppColors.border) : null,
       ),

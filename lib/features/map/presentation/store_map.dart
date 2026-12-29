@@ -30,7 +30,9 @@ class StoreMapState extends State<StoreMap> {
   @override
   void didUpdateWidget(StoreMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!listEquals(oldWidget.stores, widget.stores)) _redraw();
+    // 화면이 다시 그려질 때마다 핀을 새로 올리지 않게 내용으로 비교한다.
+    List<String> keys(List<Store> stores) => [for (final s in stores) '${s.latitude},${s.longitude},${s.visitedAsset}'];
+    if (!listEquals(keys(oldWidget.stores), keys(widget.stores))) _redraw();
   }
 
   /// 검색 결과 등 특정 위치로 지도를 옮긴다.

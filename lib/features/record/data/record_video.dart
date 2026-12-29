@@ -21,6 +21,7 @@ const _frames = 180; // 6초
 Future<File> renderRecordVideo({
   required RecordStyle style,
   required String periodLabel,
+  required List<Spot> spots,
   required ValueChanged<double> onProgress,
 }) async {
   final data = await rootBundle.load(AppImages.recordMap);
@@ -50,7 +51,7 @@ Future<File> renderRecordVideo({
       // 마지막 1초는 완성된 경로를 멈춰서 보여준다.
       final progress = (frame / (_frames - _fps)).clamp(0.0, 1.0).toDouble();
       canvas.save();
-      RoutePainter(progress: progress, color: style.color, showLine: style.line).paint(canvas, size);
+      RoutePainter(spots: spots, progress: progress, color: style.color, showLine: style.line).paint(canvas, size);
       canvas.restore();
       if (style.dates) _dateLabel(canvas, periodLabel, size);
 

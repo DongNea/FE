@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/models/models.dart';
+import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
 import '../../map/presentation/map_header.dart';
 import '../data/record_style.dart';
 import 'record_customize_screen.dart';
 import 'record_item_sheet.dart';
 import 'record_map.dart';
+import 'record_painters.dart';
 import 'record_style_controls.dart';
 
 class RecordScreen extends StatefulWidget {
@@ -22,9 +25,26 @@ class _RecordScreenState extends State<RecordScreen> {
   int _period = 0;
   DateTimeRange? _range;
   RecordStyle _style = const RecordStyle();
+  StoreCategory? _category;
+  String _query = '';
+
+  /// 고른 기간·카테고리·검색어에 맞는 인증 기록. 날짜는 결제 날짜 기준.
+  List<Visit> get _visits {
+    final (start, end) = _dates;
+    String text(DateTime d) => '${d.year}.${d.month.toString().padLeft(2, '0')}.${d.day.toString().padLeft(2, '0')}';
+    final from = text(start), to = text(end);
+    return [
+      for (final v in GameState.instance.visits)
+        if (v.paidDate.compareTo(from) >= 0 &&
+            v.paidDate.compareTo(to) <= 0 &&
+            (_category == null || v.category == _category!.index) &&
+            v.store.contains(_query))
+          v,
+    ];
+  }
 
   /// 선택한 기간을 '2026.11.23 ~ 12.23' 형태로 만든다.
-  String get _periodLabel {
+  (DateTime, DateTime) get _dates {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final (start, end) = switch (_period) {
@@ -33,6 +53,11 @@ class _RecordScreenState extends State<RecordScreen> {
       2 => (DateTime(today.year, today.month - 3, today.day), today),
       _ => (_range?.start ?? today, _range?.end ?? today),
     };
+    return (start, end);
+  }
+
+  String get _periodLabel {
+    final (start, end) = _dates;
     String two(int v) => v.toString().padLeft(2, '0');
     final endYear = start.year == end.year ? '' : '${end.year}.';
     return '${start.year}.${two(start.month)}.${two(start.day)} ~ $endYear${two(end.month)}.${two(end.day)}';
@@ -80,8 +105,12 @@ class _RecordScreenState extends State<RecordScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          Positioned.fill(child: RecordMap(style: _style, onVisitTap: () => showRecordItem(context))),
-          MapHeader(category: null, onCategory: (_) {}, onQuery: (_) {}),
+          Positioned.fill(child: RecordMap(visits: _visits, style: _style, onVisitTap: (visit) => showRecordItem(context, visit))),
+          MapHeader(
+            category: _category,
+            onCategory: (value) => setState(() => _category = value),
+            onQuery: (value) => setState(() => _query = value.trim()),
+          ),
           Positioned(
             right: 24,
             top: top + 122,
@@ -107,9 +136,10 @@ class _RecordScreenState extends State<RecordScreen> {
                 ),
                 Expanded(
                   child: Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFCFB),
+                      border: Border.all(color: const Color(0xFF997365), width: 2),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(35)),
                     ),
                     child: ListView(
                       controller: controller,
@@ -140,7 +170,7 @@ class _RecordScreenState extends State<RecordScreen> {
                               fontSize: 14,
                               outlined: false,
                               selected: false,
-                              onTap: () => showNotReady(context),
+                              onTap: () => showNotReady(context, '지역 설정은 아직 준비 중이에요'),
                             ),
                           ],
                         ),
@@ -187,14 +217,21 @@ class _RecordScreenState extends State<RecordScreen> {
                           ),
                         ),
                         const SizedBox(height: 24),
+                        if (_visits.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text('이 기간에는 인증한 기록이 없어요. 영수증을 인증하면 여기에 쌓여요', style: ts(13, color: AppColors.gray500)),
+                          ),
                         PrimaryButton(
                           '제작하기',
                           onPressed: () {
+                            final spots = spotsFrom(_visits);
+                            if (spots.isEmpty) return showNotReady(context, '선택한 기간에 기록이 없어요');
                             Navigator.of(context)
                                 .push(
                               MaterialPageRoute<void>(
                                 builder: (_) =>
-                                    RecordCustomizeScreen(video: _video, style: _style, periodLabel: _periodLabel),
+                                    RecordCustomizeScreen(video: _video, style: _style, periodLabel: _periodLabel, spots: spots),
                               ),
                             );
                           },

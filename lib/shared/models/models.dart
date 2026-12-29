@@ -23,6 +23,7 @@ class Store {
     this.state = PinState.normal,
     this.address,
     this.phone,
+    this.visitedAsset,
   });
   final String name, kind;
   final StoreCategory category;
@@ -36,6 +37,21 @@ class Store {
   /// 카카오에서 가져온 실제 장소만 값이 있다.
   final String? address, phone;
   bool get isReal => address != null;
+
+  /// 내가 인증한 가게는 받은 아이템 그림으로 핀을 바꾼다.
+  final String? visitedAsset;
+  Store visitedWith(String asset) => Store(
+    name: name,
+    kind: kind,
+    category: category,
+    art: ItemArt(asset),
+    position: position,
+    latitude: latitude,
+    longitude: longitude,
+    address: address,
+    phone: phone,
+    visitedAsset: asset,
+  );
 }
 
 class Quest {

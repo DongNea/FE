@@ -25,10 +25,27 @@ class PlacesService {
     ];
   }
 
-  Future<List<(String, Store)>> _search(String path, Map<String, String> query, StoreCategory category, String kind) async {
+  static StoreCategory _category(Map<String, dynamic> place, StoreCategory fallback) => switch (place['category_group_code']) {
+    'FD6' => StoreCategory.food,
+    'CE7' => StoreCategory.cafe,
+    'CT1' => StoreCategory.culture,
+    _ => fallback,
+  };
+
+  static String _kind(Map<String, dynamic> place, String fallback) {
+    if (fallback != '검색 결과') return fallback;
+    final last = (place['category_name'] as String? ?? '').split('>').last.trim();
+    return last.isEmpty ? fallback : last;
+  }
+
+  /// 주변 목록에 없는 가게를 이름으로 찾는다. (MAP-05)
+  Future<List<Store>> search(String query) async =>
+      [for (final (_, store) in await _search('keyword.json', {'query': query}, StoreCategory.spot, '검색 결과', radius: 3000)) store];
+
+  Future<List<(String, Store)>> _search(String path, Map<String, String> query, StoreCategory category, String kind, {int radius = 700}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       path,
-      queryParameters: {...query, 'x': AppConfig.homeLongitude, 'y': AppConfig.homeLatitude, 'radius': 700, 'size': 15},
+      queryParameters: {...query, 'x': AppConfig.homeLongitude, 'y': AppConfig.homeLatitude, 'radius': radius, 'size': 15},
       options: Options(headers: {'Authorization': 'KakaoAK ${AppConfig.kakaoRestApiKey}'}),
     );
     return [
@@ -37,8 +54,8 @@ class PlacesService {
           place['id'] as String,
           Store(
             name: place['place_name'] as String,
-            kind: kind,
-            category: category,
+            kind: _kind(place, kind),
+            category: _category(place, category),
             art: Arts.mystery,
             position: Offset.zero,
             latitude: double.parse(place['y'] as String),

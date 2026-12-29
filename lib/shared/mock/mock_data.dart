@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/assets.dart';
-import '../../core/theme/app_theme.dart';
 import '../models/models.dart';
 
 /// 백엔드에 가게·퀘스트 API가 아직 없어 시안의 예시 데이터를 쓴다. 좌표도 실제 매장이 아닌 예시다.
@@ -44,23 +43,12 @@ const mockStores = <Store>[
   Store(name: '가게명', kind: '카페', category: StoreCategory.cafe, art: Arts.espressoPin, position: Offset(214, 520), latitude: 37.5902, longitude: 127.0189),
 ];
 
-final _shop = Store(name: '인형가득 소품샵', kind: '소품샵', category: StoreCategory.spot, art: Arts.bear, position: Offset.zero, latitude: 37.5923, longitude: 127.0185);
-
-/// 일일 퀘스트는 5곳 제안, 하루 최대 3곳 인정.
-final mockQuests = <Quest>[
-  Quest(store: _shop, art: Arts.bear, color: AppColors.cardYellow),
-  Quest(store: _shop, art: Arts.woodSofa, color: AppColors.cardPink),
-  Quest(store: _shop, art: Arts.recordPlayer, color: AppColors.cardYellow),
-  Quest(store: _shop, art: Arts.bed, color: AppColors.cardGreen),
-  Quest(store: _shop, art: Arts.espresso, color: AppColors.cardBlue),
-];
-
-/// 확성기 소식. 서버 API가 생기기 전까지 앱을 켜 둔 동안만 유지된다.
-final megaphoneNews = ValueNotifier<List<(ItemArt, String, String)>>(const [
+/// 다른 사람 소식 예시. 서버 API가 생기면 바꾼다.
+const megaphoneNews = <(ItemArt, String, String)>[
   (Arts.toaster, '아이템 획득', '00님이 [가게]에서 000아이템을 획득하였습니다!'),
   (Arts.recordPlayer, '아이템 획득', '00님이 [가게]에서 000아이템을 획득하였습니다!'),
   (Arts.beigeSofa, '마이 아이템 생성', '00님이 [가게]에서 000아이템을 획득하였습니다!'),
   (Arts.recordPlayer, '마이 아이템 생성', '00님이 마이아이템 000을 제작에 성공하였습니다!'),
   (Arts.bed, '아이템 획득', '00님이 [가게]에서 000아이템을 획득하였습니다!!'),
   (Arts.espressoPin, '아이템 획득', '00님이 [가게]에서 000아이템을 획득하였습니다!!'),
-]);
+];

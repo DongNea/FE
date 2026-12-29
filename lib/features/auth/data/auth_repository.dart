@@ -22,6 +22,9 @@ abstract class AuthRepository {
   Future<String?> photoPath();
   Future<void> savePhotoPath(String path);
   Future<void> logout();
+
+  /// 계정 삭제. 서버에 API가 없어 못 지우면 false (이때는 계정을 그대로 둔다)
+  Future<bool> deleteAccount();
 }
 
 class ApiAuthRepository implements AuthRepository {
@@ -91,36 +94,50 @@ class ApiAuthRepository implements AuthRepository {
       await GoogleSignIn.instance.signOut();
     }
   }
-}
-
-/// Google 클라이언트 ID를 받기 전까지 쓰는 목 구현.
-class MockAuthRepository implements AuthRepository {
-  bool _loggedIn = false;
-  String _nickname = '감자맛쥐';
 
   @override
-  Future<bool> hasSession() async => _loggedIn;
+  Future<bool> deleteAccount() async => false;
+}
+
+/// Google 클라이언트 ID를 받기 전까지 쓰는 목 구현. 앱을 껐다 켜도 로그인과 프로필이 남는다.
+class MockAuthRepository implements AuthRepository {
+  final _tokens = TokenStorage();
+
+  @override
+  Future<bool> hasSession() async => await _tokens.refreshToken != null;
 
   @override
   Future<bool?> signInWithGoogle() async {
-    _loggedIn = true;
-    return true;
+    // 닉네임을 저장한 적이 없으면 신규 회원으로 본다.
+    final isNew = await _tokens.nickname == null;
+    await _tokens.save('mock', 'mock');
+    return isNew;
   }
 
   @override
-  Future<String> nickname() async => _nickname;
+  Future<String> nickname() async => await _tokens.nickname ?? '감자맛쥐';
 
   @override
-  Future<void> saveNickname(String value) async => _nickname = value;
-
-  String? _photo;
+  Future<void> saveNickname(String value) => _tokens.saveNickname(value);
 
   @override
-  Future<String?> photoPath() async => (_photo?.isEmpty ?? true) ? null : _photo;
+  Future<String?> photoPath() async {
+    final name = await _tokens.photoName;
+    if (name == null || name.isEmpty) return null;
+    final directory = await getApplicationDocumentsDirectory();
+    return '${directory.path}/$name';
+  }
 
   @override
-  Future<void> savePhotoPath(String path) async => _photo = path;
+  Future<void> savePhotoPath(String path) => _tokens.savePhotoName(path.split('/').last);
+
+  // 로그아웃은 인증 정보만 지우고 프로필은 남긴다.
+  @override
+  Future<void> logout() => _tokens.clearSession();
 
   @override
-  Future<void> logout() async => _loggedIn = false;
+  Future<bool> deleteAccount() async {
+    await _tokens.clear();
+    return true;
+  }
 }

@@ -33,6 +33,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/items/
+    - assets/room/
   fonts:
     - family: Pretendard
       fonts:

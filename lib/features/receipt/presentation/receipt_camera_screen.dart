@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/widgets/album_picker.dart';
 import '../../../shared/widgets/common.dart';
+import '../data/receipt_service.dart';
 import 'receipt_scan_screen.dart';
 
 /// RECEIPT-01 영수증 촬영. 카메라가 없으면(시뮬레이터 등) 앨범에서 고른다.
@@ -99,19 +100,19 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
   }
 
   Future<void> _fromAlbum() async {
-    final path = await pickFromAlbum(context, prefix: 'receipt', size: const ThumbnailSize(1440, 1920));
+    final path = await pickFromAlbum(context, prefix: 'receipt', size: const ThumbnailSize(2000, 2600));
     if (path != null) await _scan(path);
   }
 
   Future<void> _scan(String path) async {
     if (!mounted) return;
-    final failed = await Navigator.of(context).push<bool>(
+    final failure = await Navigator.of(context).push<ReceiptFailure>(
       MaterialPageRoute(builder: (_) => ReceiptScanScreen(path: path, store: widget.store)),
     );
-    if (failed == true && mounted) await _showFailure();
+    if (failure != null && mounted) await _showFailure(failure);
   }
 
-  Future<void> _showFailure() => showModalBottomSheet<void>(
+  Future<void> _showFailure(ReceiptFailure failure) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
@@ -139,9 +140,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
               Text('영수증을 인식하지 못했어요', textAlign: TextAlign.center, style: ts(22, weight: semiBold, height: 1.4)),
               Text('아래 내용을 확인하고 다시 시도해주세요', textAlign: TextAlign.center, style: ts(14, color: AppColors.gray500)),
               const SizedBox(height: 32),
-              reason('빛 반사 · 흔들림', '영수증 전체가 선명하게 나오도록 촬영해주세요'),
-              reason('이미 인증된 영수증', '같은 영수증은 한 번만 인증할 수 있어요'),
-              reason('유효하지 않은 영수증', '동네가득 지도에 등록된 매장의 오늘 영수증만 가능해요'),
+              Center(child: reason(failure.title, failure.body)),
               const SizedBox(height: 8),
               PrimaryButton('다시 촬영하기', onPressed: () => Navigator.pop(context)),
             ],
@@ -157,7 +156,14 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
       return Center(
         child: _unavailable == null
             ? const CircularProgressIndicator(color: Colors.white)
-            : Text('$_unavailable\n아래 버튼으로 앨범에서 골라주세요', textAlign: TextAlign.center, style: ts(14, color: Colors.white)),
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('$_unavailable\n아래 버튼으로 앨범에서 골라주세요', textAlign: TextAlign.center, style: ts(14, color: Colors.white)),
+                  if (_unavailable!.contains('권한'))
+                    TextButton(onPressed: PhotoManager.openSetting, child: Text('설정 열기', style: ts(14, weight: semiBold, color: Colors.white))),
+                ],
+              ),
       );
     }
     // 화면을 꽉 채우도록 잘라서 보여준다.

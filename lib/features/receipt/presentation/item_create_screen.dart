@@ -4,12 +4,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common.dart';
-import 'reward_screen.dart';
 
 /// RECEIPT-02 시그니처 아이템 생성. AI 생성 API가 아직 없어 진행률은 연출이다.
 class ItemCreateScreen extends StatefulWidget {
-  const ItemCreateScreen({super.key, required this.storeName});
+  const ItemCreateScreen({super.key, required this.storeName, required this.next});
   final String storeName;
+  final Widget next;
 
   @override
   State<ItemCreateScreen> createState() => _ItemCreateScreenState();
@@ -24,7 +24,7 @@ class _ItemCreateScreenState extends State<ItemCreateScreen> with SingleTickerPr
     _progress.forward().then((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 900));
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => RewardScreen(storeName: widget.storeName)));
+      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => widget.next));
     });
   }
 

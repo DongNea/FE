@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common.dart';
 import '../../map/presentation/home_shell.dart';
 import '../data/auth_repository.dart';
-import 'profile_setup_screen.dart';
+import 'consent_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.auth});
@@ -26,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted || isNew == null) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => isNew ? ProfileSetupScreen(auth: widget.auth) : HomeShell(auth: widget.auth),
+          builder: (_) => isNew ? ConsentScreen(auth: widget.auth) : HomeShell(auth: widget.auth),
         ),
       );
     } catch (_) {
@@ -91,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   GestureDetector(
-                    onTap: () => showNotReady(context, '약관 링크가 아직 없어요'),
+                    onTap: () => showPolicy(context, '이용약관', termsDraft),
                     child: Text('이용약관', style: link),
                   ),
                   const Padding(
@@ -99,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text('|', style: TextStyle(color: AppColors.gray400)),
                   ),
                   GestureDetector(
-                    onTap: () => showNotReady(context, '약관 링크가 아직 없어요'),
+                    onTap: () => showPolicy(context, '개인정보처리방침', privacyDraft),
                     child: Text('개인정보처리방침', style: link),
                   ),
                 ],

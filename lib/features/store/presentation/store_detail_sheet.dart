@@ -4,15 +4,19 @@ import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/mock/mock_data.dart';
 import '../../../shared/models/models.dart';
+import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
 import '../../receipt/presentation/receipt_camera_screen.dart';
 
 Future<void> showStoreDetail(BuildContext context, Store store) => store.isReal ? _showPlace(context, store) : showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
-  backgroundColor: Colors.white,
+  backgroundColor: const Color(0xFFFFFCFB),
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(35)),
+    side: BorderSide(color: Color(0xFF997365), width: 2),
+  ),
   barrierColor: Colors.black12,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(35))),
   builder: (_) => DraggableScrollableSheet(
     expand: false,
     initialChildSize: 0.68,
@@ -21,13 +25,53 @@ Future<void> showStoreDetail(BuildContext context, Store store) => store.isReal 
   ),
 );
 
-/// 실제 장소는 아직 서버에 리뷰·아이템이 없어서 카카오가 준 정보만 보여준다.
+/// 내 인증 후기의 키워드별 개수와 받은 아이템
+List<Widget> _myRecords(Store store) {
+  final visits = GameState.instance.visitsOf(store);
+  if (visits.isEmpty) {
+    return [
+      Row(
+        children: [
+          const Sprite(Arts.mystery, size: 56),
+          const SizedBox(width: 12),
+          Expanded(child: Text('아직 인증한 사람이 없어요.\n첫 리뷰를 남기고 아이템을 만들어보세요!', style: ts(14, color: AppColors.gray500))),
+        ],
+      ),
+    ];
+  }
+  final counts = <String, int>{};
+  for (final v in visits) {
+    for (final k in v.keywords) {
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+  }
+  final item = itemById(visits.first.itemId);
+  return [
+    Row(
+      children: [
+        Image.asset(item.asset, width: 56, height: 56),
+        const SizedBox(width: 12),
+        Expanded(child: Text('${item.name}\n내 방문 인증 ${visits.length}회', style: ts(14, weight: medium))),
+      ],
+    ),
+    const SizedBox(height: 10),
+    counts.isEmpty
+        ? Text('남긴 후기 키워드가 없어요', style: ts(14, color: AppColors.gray500))
+        : Wrap(spacing: 6, runSpacing: 6, children: [for (final e in counts.entries) Chip(label: Text('${e.key} ${e.value}', style: ts(12)))]),
+  ];
+}
+
+/// 실제 장소는 아직 서버에 리뷰·사진이 없어서 카카오가 준 정보와 내 기록만 보여준다.
 Future<void> _showPlace(BuildContext context, Store store) => showModalBottomSheet<void>(
   context: context,
-  backgroundColor: Colors.white,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(35))),
+  isScrollControlled: true,
+  backgroundColor: const Color(0xFFFFFCFB),
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(35)),
+    side: BorderSide(color: Color(0xFF997365), width: 2),
+  ),
   builder: (sheet) => SafeArea(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -40,7 +84,9 @@ Future<void> _showPlace(BuildContext context, Store store) => showModalBottomShe
           Text(store.address!, style: ts(14)),
           if (store.phone?.isNotEmpty == true) Text(store.phone!, style: ts(14, color: AppColors.gray500)),
           const SizedBox(height: 16),
-          Text('아직 인증한 사람이 없어요. 첫 번째 방문자가 되어보세요!', style: ts(14, color: AppColors.gray500)),
+          Text('영업시간·사진 정보는 아직 없어요', style: ts(12, color: AppColors.gray400)),
+          const SizedBox(height: 12),
+          ..._myRecords(store),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,

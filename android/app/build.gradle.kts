@@ -30,6 +30,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // 팀이 같은 debug.keystore 를 쓰면 카카오 키 해시를 한 번만 등록하면 된다.
+        // 파일은 커밋하지 않고 따로 공유한다. 없으면 각자 PC 의 기본 키를 쓴다.
+        getByName("debug") {
+            val shared = file("debug.keystore")
+            if (shared.exists()) {
+                storeFile = shared
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -41,4 +55,9 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // 영수증 글자 인식 (기기 안에서 동작, API 키 불필요)
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
 }

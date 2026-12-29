@@ -22,6 +22,11 @@ class TokenStorage {
   Future<String?> get photoName => _storage.read(key: _photo);
   Future<void> savePhotoName(String value) => _storage.write(key: _photo, value: value);
 
+  Future<void> clearSession() async {
+    await _storage.delete(key: _access);
+    await _storage.delete(key: _refresh);
+  }
+
   Future<void> clear() async {
     await _storage.delete(key: _photo);
     await _storage.delete(key: _access);

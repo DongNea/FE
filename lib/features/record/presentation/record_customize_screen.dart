@@ -16,7 +16,8 @@ import 'record_style_controls.dart';
 
 /// 영상이면 '미리보기', 이미지면 '모양 꾸미기'
 class RecordCustomizeScreen extends StatefulWidget {
-  const RecordCustomizeScreen({super.key, required this.video, required this.style, required this.periodLabel});
+  const RecordCustomizeScreen({super.key, required this.video, required this.style, required this.periodLabel, required this.spots});
+  final List<Spot> spots;
   final bool video;
   final RecordStyle style;
   final String periodLabel;
@@ -49,6 +50,7 @@ class _RecordCustomizeScreenState extends State<RecordCustomizeScreen> {
           ? await renderRecordVideo(
               style: _style,
               periodLabel: widget.periodLabel,
+              spots: widget.spots,
               onProgress: (value) {
                 if (mounted) setState(() => _rendering = value);
               },
@@ -68,8 +70,8 @@ class _RecordCustomizeScreenState extends State<RecordCustomizeScreen> {
 
   Widget _preview() => RecordPreview(
     painter: widget.video
-        ? RoutePainter(progress: _progress, color: _style.color, showLine: _style.line)
-        : BlobPainter(shape: _style.shape, color: _style.color, showDates: _style.dates, showLine: _style.line),
+        ? RoutePainter(spots: widget.spots, progress: _progress, color: _style.color, showLine: _style.line)
+        : BlobPainter(spots: widget.spots, shape: _style.shape, color: _style.color, showDates: _style.dates, showLine: _style.line),
     periodLabel: _style.dates ? widget.periodLabel : null,
   );
 

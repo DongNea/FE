@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/profile_avatar.dart';
 import '../../auth/data/auth_repository.dart';
@@ -64,9 +65,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => LoginScreen(auth: widget.auth)), (_) => false);
   }
 
+  /// 삭제될 데이터 안내 → 한 번 더 확인 → 삭제 (SET-03)
   Future<void> _delete() async {
-    final ok = await _confirm('계정탈퇴', '내가 만든 아이템은 "탈퇴한 회원"으로 남고, 나머지 정보는 모두 삭제돼요.');
-    if (ok && mounted) showNotReady(context, '탈퇴 API가 아직 없어요');
+    if (!await _confirm('계정탈퇴', '아이템, 티켓, 방, 탐험 기록이 모두 삭제되고 되돌릴 수 없어요.\n내가 만든 아이템은 "탈퇴한 회원"으로 남아요.')) return;
+    if (!await _confirm('정말 탈퇴할까요?', '확인을 누르면 바로 삭제돼요.')) return;
+    if (!await widget.auth.deleteAccount()) {
+      if (mounted) showNotReady(context, '탈퇴 API가 아직 없어서 계정을 그대로 뒀어요');
+      return;
+    }
+    await GameState.instance.reset();
+    if (!mounted) return;
+    Navigator.of(context)
+        .pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => LoginScreen(auth: widget.auth)), (_) => false);
   }
 
   Widget _row(String label, VoidCallback onTap) => ListTile(

@@ -10,8 +10,9 @@ import '../../../shared/widgets/common.dart';
 import '../data/receipt_service.dart';
 import 'item_create_screen.dart';
 import 'reward_screen.dart';
+import '../../../shared/state/game_state.dart';
 
-/// 스캔 중 → 인증 정보 확인. 인식에 실패하면 true 를 돌려주며 닫힌다.
+/// 스캔 중 → 인증 정보 확인. 인식에 실패하면 이유를 돌려주며 닫힌다.
 class ReceiptScanScreen extends StatefulWidget {
   const ReceiptScanScreen({super.key, required this.path, this.store});
   final String path;
@@ -39,24 +40,24 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
       if (!mounted) return;
       _bob.stop();
       setState(() => _info = info);
-    } on ReceiptFailure {
+    } on ReceiptFailure catch (failure) {
       // 사용자가 이미 뒤로 나갔으면 다른 화면을 닫지 않는다.
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) Navigator.pop(context, failure);
     }
   }
 
   Future<void> _confirm() async {
     setState(() => _confirming = true);
-    await _service.markUsed(_info!);
-    if (!mounted) return;
-    final store = widget.store;
-    final firstVisit = store == null || store.state == PinState.undiscovered;
-    final name = _info!.storeName;
+    final info = _info!;
+    final state = GameState.instance;
+    final store = info.store;
+    // 처음 인증하는 가게면 시그니처 아이템 생성 연출부터 보여준다.
+    final firstVisit = store == null || !state.visited(store);
+    final tickets = state.recordVisit(store: store, name: info.storeName, address: info.address, paidDate: info.paidDate, key: info.key);
+    final reward = RewardScreen(storeName: info.storeName, receiptKey: info.key, itemId: state.visits.first.itemId, tickets: tickets);
     // 인증이 끝나면 카메라·확인 화면은 지워서, 뒤로 가면 지도로 돌아간다.
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => firstVisit ? ItemCreateScreen(storeName: name) : RewardScreen(storeName: name),
-      ),
+      MaterialPageRoute<void>(builder: (_) => firstVisit ? ItemCreateScreen(storeName: info.storeName, next: reward) : reward),
       (route) => route.isFirst,
     );
   }
@@ -153,7 +154,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          Text(label, style: ts(16, weight: medium, color: const Color(0xFF6F788E))),
+          Text(label, style: ts(16, weight: medium, color: const Color(0xFF997365))),
           const SizedBox(width: 12),
           Expanded(
             child: Text(value, textAlign: TextAlign.right, style: ts(16, weight: semiBold)),
@@ -167,7 +168,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
             children: [
-              Text('영수증 내용을 스캔했어요\n내용을 확인해주세요', style: ts(22, weight: semiBold, height: 1.4)),
+              Text('영수증 내용을 스캔했어요\n내용을 확인해주세요', style: ts(22, weight: semiBold, color: const Color(0xFF4E281B), height: 1.4)),
               const SizedBox(height: 31),
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
@@ -176,9 +177,9 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F8FB),
+                  color: const Color(0xFFFFF5F1),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE0E5EC)),
+                  border: Border.all(color: const Color(0xFFFBDBCE)),
                 ),
                 child: Column(
                   children: [

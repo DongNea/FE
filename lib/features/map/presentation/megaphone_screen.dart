@@ -2,21 +2,33 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/mock/mock_data.dart';
+import '../../../shared/models/models.dart';
+import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
+import '../../my_room/presentation/visit_room_screen.dart';
 
 class MegaphoneScreen extends StatelessWidget {
   const MegaphoneScreen({super.key});
+
+  /// 내가 올린 소식이 먼저, 그 뒤는 예시 소식
+  List<(ItemArt, String, String)> get _news => [
+    for (final n in GameState.instance.news) (ItemArt(itemById(n.itemId).asset), n.title, n.body),
+    ...megaphoneNews,
+  ];
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: const AppTopBar('확성기'),
     body: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      itemCount: megaphoneNews.value.length,
+      itemCount: _news.length,
       separatorBuilder: (_, __) => const Divider(height: 1, color: AppColors.border),
       itemBuilder: (context, i) {
-        final (art, title, body) = megaphoneNews.value[i];
-        return Padding(
+        final (art, title, body) = _news[i];
+        // 소식을 누르면 그 사람의 방을 구경한다 (ROOM-07).
+        return InkWell(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VisitRoomScreen(owner: '다른 사람의 이름'))),
+          child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Row(
             children: [
@@ -38,6 +50,7 @@ class MegaphoneScreen extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         );
       },

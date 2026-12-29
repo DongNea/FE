@@ -4,19 +4,33 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/shapes.dart';
+import '../../../shared/state/explore.dart';
 
 export '../../../shared/shapes.dart' show RecordShape;
 
-/// 방문 지점 (시안 390 폭 기준 예시 좌표)
-const visits = <(Offset, double, String)>[
-  (Offset(102, 78), 10, ''),
-  (Offset(125, 96), 24, '12.03'),
-  (Offset(175, 134), 10, '12.02'),
-  (Offset(140, 235), 46, '12.05'),
-  (Offset(153, 322), 10, '12.02'),
-  (Offset(212, 366), 32, '12.05'),
-  (Offset(310, 322), 36, '12.05'),
-];
+/// 방문 지점: 시안 390 폭 기준 위치, 크기, 날짜
+typedef Spot = (Offset, double, String);
+
+/// 실제 좌표를 그림 위 위치로 옮긴다. 같은 가게는 한 점으로 모으고 방문할수록 커진다.
+List<Spot> spotsFrom(List<Visit> visits) {
+  final ordered = visits.reversed.where((v) => v.latitude != null).toList()..sort((a, b) => a.paidDate.compareTo(b.paidDate));
+  if (ordered.isEmpty) return const [];
+  final lats = ordered.map((v) => v.latitude!), lngs = ordered.map((v) => v.longitude!);
+  final south = lats.reduce(min), north = lats.reduce(max), west = lngs.reduce(min), east = lngs.reduce(max);
+  double scale(double value, double low, double high, double from, double to) => high - low < 1e-7 ? (from + to) / 2 : from + (value - low) / (high - low) * (to - from);
+  final byStore = <String, List<Visit>>{};
+  for (final v in ordered) {
+    (byStore[v.storeId] ??= []).add(v);
+  }
+  return [
+    for (final list in byStore.values)
+      (
+        Offset(scale(list.first.longitude!, west, east, 70, 320), scale(list.first.latitude!, south, north, 340, 70)),
+        min(16.0 + list.length * 8, 46.0),
+        list.last.paidDate.substring(5),
+      ),
+  ];
+}
 
 void _label(Canvas canvas, String text, Offset center, Color color) {
   final painter = TextPainter(
@@ -30,7 +44,8 @@ void _label(Canvas canvas, String text, Offset center, Color color) {
 }
 
 class BlobPainter extends CustomPainter {
-  const BlobPainter({this.shape = RecordShape.circle, this.color = AppColors.black, this.showDates = true, this.showLine = true});
+  const BlobPainter({required this.spots, this.shape = RecordShape.circle, this.color = AppColors.black, this.showDates = true, this.showLine = true});
+  final List<Spot> spots;
   final RecordShape shape;
   final Color color;
   final bool showDates, showLine;
@@ -39,9 +54,9 @@ class BlobPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 390);
     final fill = Paint()..color = color;
-    if (showLine) {
-      final path = Path()..moveTo(0, 130);
-      for (final (point, _, _) in visits) {
+    if (showLine && spots.length > 1) {
+      final path = Path()..moveTo(spots.first.$1.dx, spots.first.$1.dy);
+      for (final (point, _, _) in spots) {
         path.lineTo(point.dx, point.dy);
       }
       canvas.drawPath(
@@ -52,7 +67,7 @@ class BlobPainter extends CustomPainter {
           ..strokeWidth = 1.5,
       );
     }
-    for (final (index, (point, radius, date)) in visits.indexed) {
+    for (final (index, (point, radius, date)) in spots.indexed) {
       canvas.drawPath(shapePath(shape, point, radius, index), fill);
       if (showDates && date.isNotEmpty) {
         final big = radius > 15;
@@ -63,52 +78,45 @@ class BlobPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BlobPainter old) =>
-      old.shape != shape || old.color != color || old.showDates != showDates || old.showLine != showLine;
+      old.shape != shape || old.color != color || old.showDates != showDates || old.showLine != showLine || old.spots != spots;
 }
 
 /// 영상 미리보기: 경로를 따라 프로필이 이동한다.
 class RoutePainter extends CustomPainter {
-  const RoutePainter({required this.progress, required this.color, required this.showLine});
+  const RoutePainter({required this.spots, required this.progress, required this.color, required this.showLine});
+  final List<Spot> spots;
   final double progress;
   final Color color;
   final bool showLine;
 
-  static const _points = [
-    Offset(0, 90),
-    Offset(123, 134),
-    Offset(48, 298),
-    Offset(130, 190),
-    Offset(116, 320),
-    Offset(279, 180),
-    Offset(192, 126),
-    Offset(250, 72),
-    Offset(299, 135),
-    Offset(342, 60),
-    Offset(312, 160),
-    Offset(309, 247),
-    Offset(225, 290),
-  ];
-
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 342);
-    final path = Path()..moveTo(_points.first.dx, _points.first.dy);
-    for (final p in _points.skip(1)) {
-      path.lineTo(p.dx, p.dy);
+    if (spots.isEmpty) return;
+    final points = [for (final (point, _, _) in spots) point * (342 / 390)];
+    var head = points.first;
+    if (points.length > 1) {
+      final path = Path()..moveTo(points.first.dx, points.first.dy);
+      for (final p in points.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      final metrics = path.computeMetrics().toList();
+      if (metrics.isNotEmpty) {
+        final metric = metrics.first;
+        final distance = metric.length * progress;
+        if (showLine) {
+          canvas.drawPath(
+            metric.extractPath(0, distance),
+            Paint()
+              ..color = color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 4
+              ..strokeJoin = StrokeJoin.round,
+          );
+        }
+        head = metric.getTangentForOffset(distance)?.position ?? head;
+      }
     }
-    final metric = path.computeMetrics().first;
-    final distance = metric.length * progress;
-    if (showLine) {
-      canvas.drawPath(
-        metric.extractPath(0, distance),
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4
-          ..strokeJoin = StrokeJoin.round,
-      );
-    }
-    final head = metric.getTangentForOffset(distance)?.position ?? _points.first;
     canvas.drawCircle(head, 23, Paint()..color = color);
     canvas.drawCircle(head, 19, Paint()..color = Colors.white);
     final person = Paint()..color = AppColors.gray400;
@@ -117,5 +125,5 @@ class RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(RoutePainter old) => old.progress != progress || old.color != color || old.showLine != showLine;
+  bool shouldRepaint(RoutePainter old) => old.progress != progress || old.color != color || old.showLine != showLine || old.spots != spots;
 }

@@ -6,6 +6,7 @@ import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/profile_avatar.dart';
 import '../../map/presentation/home_shell.dart';
 import '../data/auth_repository.dart';
+import '../data/nickname_rule.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({super.key, required this.auth});
@@ -75,6 +76,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       style: ts(14),
                       decoration: InputDecoration(
                         counterText: '',
+                        errorText: nicknameError(_nickname.text),
                         isDense: true,
                         filled: true,
                         fillColor: Colors.white,
@@ -86,7 +88,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   ],
                 ),
               ),
-              PrimaryButton('가입하기', onPressed: _nickname.text.trim().isEmpty ? null : _submit),
+              PrimaryButton('가입하기', onPressed: isNickname(_nickname.text) ? _submit : null),
             ],
           ),
         ),

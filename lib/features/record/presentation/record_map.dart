@@ -4,14 +4,16 @@ import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/constants/assets.dart';
 import '../../../shared/map/marker_images.dart';
+import '../../../shared/state/explore.dart';
 import '../data/record_style.dart';
 import 'record_painters.dart';
 
-/// 탐험 기록 지도. 방문 지점은 백엔드 API가 생기기 전까지 예시 좌표를 쓴다.
+/// 탐험 기록 지도. 영수증으로 인증한 가게만 표시한다.
 class RecordMap extends StatefulWidget {
-  const RecordMap({super.key, required this.style, required this.onVisitTap});
+  const RecordMap({super.key, required this.visits, required this.style, required this.onVisitTap});
+  final List<Visit> visits;
   final RecordStyle style;
-  final VoidCallback onVisitTap;
+  final ValueChanged<Visit> onVisitTap;
 
   @override
   State<RecordMap> createState() => _RecordMapState();
@@ -23,15 +25,21 @@ class _RecordMapState extends State<RecordMap> {
   Route? _route;
   Future<void> _queue = Future.value();
 
-  static LatLng _toLatLng(Offset point) => LatLng(
-    AppConfig.homeLatitude + (220 - point.dy) * 0.000012,
-    AppConfig.homeLongitude + (point.dx - 195) * 0.000015,
-  );
+  /// 지도에 그릴 가게별 방문 기록 (오래된 순)
+  List<List<Visit>> get _stores {
+    final ordered = [...widget.visits.reversed.where((v) => v.latitude != null)]..sort((a, b) => a.paidDate.compareTo(b.paidDate));
+    final byStore = <String, List<Visit>>{};
+    for (final v in ordered) {
+      (byStore[v.storeId] ??= []).add(v);
+    }
+    return byStore.values.toList();
+  }
 
   @override
   void didUpdateWidget(RecordMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.style != widget.style) _redraw();
+    String keys(List<Visit> v) => v.map((e) => e.key).join('|');
+    if (oldWidget.style != widget.style || keys(oldWidget.visits) != keys(widget.visits)) _redraw();
   }
 
   void _redraw() {
@@ -51,22 +59,24 @@ class _RecordMapState extends State<RecordMap> {
     await _route?.remove();
     _route = null;
 
-    if (style.line) {
-      _route = await map.routeLayer.addRoute([for (final (point, _, _) in visits) _toLatLng(point)], RouteStyle(style.color, 4));
+    final stores = _stores;
+    LatLng at(Visit v) => LatLng(v.latitude!, v.longitude!);
+    if (style.line && stores.length > 1) {
+      _route = await map.routeLayer.addRoute([for (final list in stores) at(list.first)], RouteStyle(style.color, 4));
     }
-    for (final (index, (point, radius, date)) in visits.indexed) {
+    for (final (index, list) in stores.indexed) {
       final icon = await visitImage(
         shape: style.shape,
         color: style.color,
-        radius: radius,
-        label: style.dates ? date : '',
+        radius: (10 + list.length * 6).clamp(16, 46).toDouble(),
+        label: style.dates ? list.last.paidDate.substring(5) : '',
         seed: index,
       );
       _pins.add(
         await map.labelLayer.addPoi(
-          _toLatLng(point),
+          at(list.first),
           style: PoiStyle(icon: icon, anchor: const KPoint(0.5, 0.5)),
-          onClick: widget.onVisitTap,
+          onClick: () => widget.onVisitTap(list.last),
         ),
       );
     }
@@ -83,11 +93,12 @@ class _RecordMapState extends State<RecordMap> {
             right: 0,
             top: 100,
             child: GestureDetector(
-              onTap: widget.onVisitTap,
+              onTap: widget.visits.isEmpty ? null : () => widget.onVisitTap(widget.visits.first),
               child: AspectRatio(
                 aspectRatio: 390 / 420,
                 child: CustomPaint(
                   painter: BlobPainter(
+                    spots: spotsFrom(widget.visits),
                     shape: widget.style.shape,
                     color: widget.style.color,
                     showDates: widget.style.dates,

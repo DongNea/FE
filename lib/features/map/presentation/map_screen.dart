@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,6 +11,7 @@ import '../../../shared/mock/mock_data.dart';
 import '../../../shared/map/location_service.dart';
 import '../../../shared/map/places_service.dart';
 import '../../../shared/models/models.dart';
+import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/quest_card.dart';
 import '../../auth/data/auth_repository.dart';
@@ -33,7 +36,35 @@ class _MapScreenState extends State<MapScreen> {
   String _query = '';
   bool _showResults = false;
   final _mapKey = GlobalKey<StoreMapState>();
-  List<Store> _places = const [];
+  List<Store> _found = const [];
+  Timer? _searchTimer;
+
+  @override
+  void dispose() {
+    _searchTimer?.cancel();
+    super.dispose();
+  }
+
+  /// 주변 목록에 없으면 잠깐 기다렸다가 카카오에서 이름으로 찾는다.
+  void _onQuery(String value) {
+    _searchTimer?.cancel();
+    setState(() {
+      _query = value.trim();
+      _showResults = _query.isNotEmpty;
+      _found = const [];
+    });
+    final query = _query;
+    if (query.isEmpty || AppConfig.kakaoRestApiKey.isEmpty) return;
+    if (GameState.instance.places.any((s) => s.name.contains(query))) return;
+    _searchTimer = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final found = await PlacesService().search(query);
+        if (mounted && query == _query) setState(() => _found = found);
+      } on DioException {
+        if (mounted) showNotReady(context, '검색에 실패했어요. 잠시 후 다시 시도해주세요');
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -46,7 +77,7 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _loadPlaces() async {
     try {
       final places = await PlacesService().nearby();
-      if (mounted) setState(() => _places = places);
+      GameState.instance.setPlaces(places);
     } catch (e) {
       // 키가 들어 있는 요청 정보는 로그에 남기지 않는다.
       // 상태 코드와 카카오의 오류 설명만 남긴다.
@@ -62,7 +93,15 @@ class _MapScreenState extends State<MapScreen> {
       final position = await currentPosition(ask: ask);
       if (position != null) _mapKey.currentState?.showMyLocation(position.latitude, position.longitude, move: ask);
     } on LocationFailure catch (e) {
-      if (mounted) showNotReady(context, e.message);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            action: e.openSettings == null ? null : SnackBarAction(label: '설정 열기', onPressed: () => e.openSettings!()),
+          ),
+        );
     }
   }
 
@@ -77,8 +116,17 @@ class _MapScreenState extends State<MapScreen> {
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
-  Widget build(BuildContext context) {
-    final stores = (_places.isEmpty ? mockStores : _places).where((s) => (_category == null || s.category == _category) && s.name.contains(_query)).toList();
+  Widget build(BuildContext context) => ListenableBuilder(listenable: GameState.instance, builder: (context, _) => _body(context));
+
+  Widget _body(BuildContext context) {
+    final state = GameState.instance;
+    final base = state.places.isEmpty ? mockStores : state.places;
+    var matched = base.where((s) => (_category == null || s.category == _category) && s.name.contains(_query)).toList();
+    if (matched.isEmpty && _query.isNotEmpty) matched = _found;
+    final stores = [
+      for (final s in matched) s.isReal && state.visited(s) ? s.visitedWith(itemById(state.visitsOf(s).first.itemId).asset) : s,
+    ];
+    final quests = state.quests;
     final top = MediaQuery.paddingOf(context).top;
 
     return LayoutBuilder(
@@ -93,10 +141,7 @@ class _MapScreenState extends State<MapScreen> {
             MapHeader(
               category: _category,
               onCategory: (value) => setState(() => _category = value),
-              onQuery: (value) => setState(() {
-                _query = value.trim();
-                _showResults = _query.isNotEmpty;
-              }),
+              onQuery: _onQuery,
             ),
             Positioned(
               right: 24,
@@ -135,9 +180,10 @@ class _MapScreenState extends State<MapScreen> {
                   Expanded(
                     child: Container(
                       width: double.infinity,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(35)),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFCFB),
+                        border: Border.all(color: const Color(0xFF997365), width: 2),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(35)),
                       ),
                       child: ListView(
                         controller: controller,
@@ -165,10 +211,10 @@ class _MapScreenState extends State<MapScreen> {
                                       children: [
                                         const TextSpan(text: '달성률 '),
                                         TextSpan(
-                                          text: '0',
+                                          text: '${state.questsDoneToday}',
                                           style: ts(14, weight: semiBold, color: AppColors.primary),
                                         ),
-                                        const TextSpan(text: '/3'),
+                                        const TextSpan(text: '/$maxQuestsPerDay'),
                                       ],
                                     ),
                                   ),
@@ -182,10 +228,10 @@ class _MapScreenState extends State<MapScreen> {
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
                               padding: const EdgeInsets.symmetric(horizontal: 24),
-                              itemCount: mockQuests.length,
+                              itemCount: quests.length,
                               separatorBuilder: (_, __) => const SizedBox(width: 8),
                               itemBuilder: (context, i) =>
-                                  QuestCard(mockQuests[i], onTap: () => showStoreDetail(context, mockQuests[i].store)),
+                                  QuestCard(quests[i], onTap: () => showStoreDetail(context, quests[i].store)),
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -275,24 +321,19 @@ class _MegaphoneBanner extends StatelessWidget {
     child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF5F1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFFBDBCE)),
+      ),
       child: Row(
         children: [
           const AppIcon(AppIcons.speaker),
           const SizedBox(width: 8),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                style: ts(14, weight: medium),
-                children: [
-                  const TextSpan(text: '감맛쥐님이 '),
-                  TextSpan(
-                    text: '[카페 소공원]',
-                    style: ts(14, weight: semiBold),
-                  ),
-                  const TextSpan(text: '에서 아이템 획득!'),
-                ],
-              ),
+            child: Text(
+              GameState.instance.news.isEmpty ? '감맛쥐님이 [카페 소공원]에서 아이템 획득!' : GameState.instance.news.first.body,
+              style: ts(14, weight: medium),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/album_picker.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/profile_avatar.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../auth/data/nickname_rule.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key, required this.auth});
@@ -51,6 +53,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   Future<void> _submit() async {
     await widget.auth.saveNickname(_nickname.text.trim());
+    GameState.instance.nickname = _nickname.text.trim();
     // 빈 문자열은 기본 이미지로 되돌린다는 뜻이다. (SET-01)
     if (_photo != null) await widget.auth.savePhotoPath(_photo!);
     if (_removed) await widget.auth.savePhotoPath('');
@@ -92,6 +95,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       style: ts(14),
                       decoration: InputDecoration(
                         counterText: '',
+                        errorText: nicknameError(_nickname.text),
                         isDense: true,
                         contentPadding: const EdgeInsets.all(12),
                         enabledBorder: border,
@@ -101,7 +105,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   ],
                 ),
               ),
-              PrimaryButton('완료', onPressed: _nickname.text.trim().isEmpty ? null : _submit),
+              PrimaryButton('완료', onPressed: isNickname(_nickname.text) ? _submit : null),
             ],
           ),
         ),

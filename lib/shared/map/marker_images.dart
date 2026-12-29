@@ -162,6 +162,7 @@ Future<KImage> _placePinImage(Store store, PinDetail detail) async {
   }
 
   final picture = await vg.loadPicture(SvgAssetLoader(icon), null);
+  final item = store.visitedAsset == null ? null : await _asset(store.visitedAsset!);
   final named = detail == PinDetail.named || detail == PinDetail.full;
   final name = store.name.characters.length > 10 ? '${store.name.characters.take(9)}…' : store.name;
   final size = Size(named ? 130 : 40, named ? 60 : 40);
@@ -179,11 +180,15 @@ Future<KImage> _placePinImage(Store store, PinDetail detail) async {
         ..strokeWidth = 2
         ..color = color,
     );
-    canvas.save();
-    canvas.translate(center.dx - 10, center.dy - 10);
-    canvas.scale(20 / picture.size.width);
-    canvas.drawPicture(picture.picture);
-    canvas.restore();
+    if (item != null) {
+      paintImage(canvas: canvas, rect: Rect.fromCircle(center: center, radius: 14), image: item, fit: BoxFit.contain);
+    } else {
+      canvas.save();
+      canvas.translate(center.dx - 10, center.dy - 10);
+      canvas.scale(20 / picture.size.width);
+      canvas.drawPicture(picture.picture);
+      canvas.restore();
+    }
 
     if (named) {
       final label = Offset(size.width / 2, 49);

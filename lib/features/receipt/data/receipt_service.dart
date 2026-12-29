@@ -1,72 +1,96 @@
-import 'dart:io';
-
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 
 import '../../../shared/models/models.dart';
+import '../../../shared/state/game_state.dart';
+import 'receipt_parser.dart';
 
 /// 영수증에서 읽은 값. 사용자 데이터라 로그에 남기지 않는다.
 class ReceiptInfo {
   const ReceiptInfo({
     required this.storeName,
     required this.address,
-    required this.paidAt,
+    required this.paidDate,
+    required this.paidTime,
     required this.amount,
     required this.approvalNumber,
-    required this.fingerprint,
+    required this.key,
+    required this.store,
   });
-  final String storeName, address, paidAt, amount, approvalNumber;
+  final String storeName, address, paidDate, paidTime, amount, approvalNumber;
 
-  /// 같은 영수증 사진을 다시 쓰는지 확인하는 값
-  final String fingerprint;
+  /// 같은 영수증을 다시 쓰는지 확인하는 값
+  final String key;
+
+  /// 지도에서 찾은 매장. 주변 가게를 못 불러온 상태면 없을 수 있다.
+  final Store? store;
+
+  String get paidAt => '$paidDate $paidTime'.trim();
 }
 
 class ReceiptFailure implements Exception {
-  const ReceiptFailure();
+  const ReceiptFailure(this.title, this.body);
+  final String title, body;
 }
 
-/// 인식(OCR) API가 아직 없어 **예시 값**을 돌려준다. API가 생기면 [recognize] 만 바꾸면 된다.
-/// '영수증 1장은 1번만' 규칙은 같은 사진 파일인지로 기기 안에서 확인한다.
+/// 기기 안에서 글자를 읽는다 (iOS Vision, Android ML Kit). 사진과 인식 결과는 밖으로 보내지 않는다.
 class ReceiptService {
-  static const _key = 'used_receipts';
-  static const _storage = FlutterSecureStorage();
+  static const _channel = MethodChannel('dongne/ocr');
+
+  /// 테스트용: 오늘이 아닌 영수증도 받는다.
+  static const _allowOld = bool.fromEnvironment('ALLOW_OLD_RECEIPTS');
 
   Future<ReceiptInfo> recognize(String path, Store? store) async {
-    final List<int> bytes;
+    final List<String> lines;
     try {
-      bytes = await File(path).readAsBytes();
-    } on FileSystemException {
-      throw const ReceiptFailure();
+      lines = await _channel.invokeListMethod<String>('recognize', path) ?? const [];
+    } on MissingPluginException {
+      throw const ReceiptFailure('아직 지원하지 않는 기기예요', '영수증 글자 인식은 휴대폰에서만 돼요');
+    } on PlatformException {
+      throw const ReceiptFailure('글자를 읽지 못했어요', '잠시 후 다시 시도해주세요');
     }
-    await Future<void>.delayed(const Duration(seconds: 2));
-    final fingerprint = _fingerprint(bytes);
-    if ((await _used()).contains(fingerprint)) throw const ReceiptFailure();
+    final parsed = parseReceipt(lines);
+    if (!parsed.isReceipt) {
+      throw const ReceiptFailure('빛 반사 · 흔들림', '결제 날짜와 금액이 보이도록 영수증 전체를 선명하게 촬영해주세요');
+    }
+    if (!_allowOld && parsed.paidDate != today()) {
+      throw const ReceiptFailure('오늘 영수증이 아니에요', '오늘 결제한 영수증만 인증할 수 있어요');
+    }
 
-    final now = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    const days = ['월', '화', '수', '목', '금', '토', '일'];
+    final state = GameState.instance;
+    var matched = store;
+    if (matched == null) {
+      // 가운데 촬영 버튼으로 들어온 경우: 지도에 있는 가게 중에서 찾는다.
+      for (final place in state.places) {
+        if (receiptMentions(lines, place.name)) {
+          matched = place;
+          break;
+        }
+      }
+      if (matched == null && state.places.isNotEmpty) {
+        throw const ReceiptFailure('등록되지 않은 매장이에요', '지도에서 가게를 고른 뒤 인증해주세요');
+      }
+    } else if (matched.isReal && !receiptMentions(lines, matched.name)) {
+      throw ReceiptFailure('다른 가게의 영수증 같아요', "영수증에서 '${matched.name}'을(를) 찾지 못했어요");
+    }
+
+    final name = matched != null ? storeDisplayName(matched) : parsed.storeName ?? (lines.isEmpty ? '우리 동네 가게' : lines.first);
+    final key = parsed.approval != null
+        ? 'a:${parsed.approval}:${parsed.paidDate}'
+        : '${parsed.paidDate}:${parsed.paidTime}:${parsed.amount}:${normalizeText(name)}';
+    if (state.usedReceipt(key)) {
+      throw const ReceiptFailure('이미 인증된 영수증', '같은 영수증은 한 번만 인증할 수 있어요');
+    }
+
     return ReceiptInfo(
-      storeName: storeDisplayName(store),
-      address: '서울 성북구 동선동 1가 00-0',
-      paidAt: '${now.year}.${two(now.month)}.${two(now.day)} (${days[now.weekday - 1]}) ${two(now.hour)}:${two(now.minute)}',
-      amount: '8,500원',
-      approvalNumber: '1234 5678',
-      fingerprint: fingerprint,
+      storeName: name,
+      address: matched?.address ?? parsed.address ?? '',
+      paidDate: parsed.paidDate!,
+      paidTime: parsed.paidTime ?? '',
+      amount: won(parsed.amount!),
+      approvalNumber: parsed.approval ?? '-',
+      key: key,
+      store: matched,
     );
-  }
-
-  Future<void> markUsed(ReceiptInfo info) async {
-    final used = await _used()..add(info.fingerprint);
-    await _storage.write(key: _key, value: used.join(','));
-  }
-
-  Future<Set<String>> _used() async => (await _storage.read(key: _key))?.split(',').toSet() ?? <String>{};
-
-  String _fingerprint(List<int> bytes) {
-    var hash = 0x811c9dc5;
-    for (final byte in bytes) {
-      hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
-    }
-    return '${bytes.length}-$hash';
   }
 }
 
