@@ -31,7 +31,7 @@ class StoreMapState extends State<StoreMap> {
   void didUpdateWidget(StoreMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 화면이 다시 그려질 때마다 핀을 새로 올리지 않게 내용으로 비교한다.
-    List<String> keys(List<Store> stores) => [for (final s in stores) '${s.latitude},${s.longitude},${s.visitedAsset}'];
+    List<String> keys(List<Store> stores) => [for (final s in stores) '${s.latitude},${s.longitude},${s.art.asset},${s.state.name},${s.visitedAsset}'];
     if (!listEquals(keys(oldWidget.stores), keys(widget.stores))) _redraw();
   }
 
@@ -76,15 +76,9 @@ class StoreMapState extends State<StoreMap> {
   Future<PoiStyle> _pinStyle(Store store) async {
     final style = PoiStyle(icon: await storePinImage(store, PinDetail.dot), anchor: const KPoint(0.5, 0.5));
     for (final detail in PinDetail.values.skip(1)) {
-      style.addStyle(zoomLevel: detail.zoomLevel, icon: await storePinImage(store, detail), anchor: _anchor(store, detail));
+      style.addStyle(zoomLevel: detail.zoomLevel, icon: await storePinImage(store, detail), anchor: const KPoint(0.5, 1.0));
     }
     return style;
-  }
-
-  KPoint _anchor(Store store, PinDetail detail) {
-    if (!store.isReal) return const KPoint(0.5, 1.0);
-    // 이름이 붙으면 그림 높이 60 중 원 중심이 20 위치다.
-    return KPoint(0.5, detail == PinDetail.icon ? 0.5 : 1 / 3);
   }
 
   /// 내 위치 점을 갱신하고, [move] 가 true 면 지도를 그곳으로 옮긴다.

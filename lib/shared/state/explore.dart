@@ -26,7 +26,7 @@ List<Quest> dailyQuests(List<Store> pool, String date, {Set<String> done = const
   const colors = [AppColors.cardYellow, AppColors.cardPink, AppColors.cardYellow, AppColors.cardGreen, AppColors.cardBlue];
   return [
     for (final (i, store) in sorted.take(suggestedQuests).indexed)
-      Quest(store: store, art: arts[i], color: colors[i], tickets: questReward, done: done.contains(storeId(store))),
+      Quest(store: store, art: store.isReal ? ItemArt('assets/room/${signatureItemFor(storeId(store))}.png') : arts[i], color: colors[i], tickets: questReward, done: done.contains(storeId(store))),
   ];
 }
 

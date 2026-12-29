@@ -40,7 +40,8 @@ class Store {
 
   /// 내가 인증한 가게는 받은 아이템 그림으로 핀을 바꾼다.
   final String? visitedAsset;
-  Store visitedWith(String asset) => Store(
+  /// 지도 핀에 보여줄 상품 그림을 입힌 복사본
+  Store pinned(String asset, {required PinState state, bool visited = false}) => Store(
     name: name,
     kind: kind,
     category: category,
@@ -48,9 +49,10 @@ class Store {
     position: position,
     latitude: latitude,
     longitude: longitude,
+    state: state,
     address: address,
     phone: phone,
-    visitedAsset: asset,
+    visitedAsset: visited ? asset : null,
   );
 }
 

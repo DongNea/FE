@@ -4,10 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 
-import '../../core/constants/assets.dart';
 import '../../core/theme/app_theme.dart';
 import '../models/models.dart';
 import '../shapes.dart';
@@ -62,9 +60,9 @@ enum PinDetail {
   final double factor;
 }
 
-/// 가게 핀. 미발견 매장은 '?' 를 겹치고, 가장 확대했을 때 '최초 방문 인증하기' 말풍선을 띄운다.
+/// 가게 핀. 업종 구분 없이 상품 그림 카드로 보여준다. (업종은 상단 필터에서만 쓴다)
+/// 오늘의 퀘스트 가게는 분홍 카드, 미발견 매장은 '?' 와 '최초 방문 인증하기' 말풍선.
 Future<KImage> storePinImage(Store store, PinDetail detail) async {
-  if (store.isReal) return _placePinImage(store, detail);
   final undiscovered = store.state == PinState.undiscovered;
   final quest = store.state == PinState.quest;
 
@@ -80,7 +78,8 @@ Future<KImage> storePinImage(Store store, PinDetail detail) async {
   final image = await _asset(art.asset);
   final named = detail == PinDetail.named || detail == PinDetail.full;
   final bubbled = undiscovered && detail == PinDetail.full;
-  final width = bubbled ? 130.0 : (named ? 80.0 : 64.0);
+  final width = bubbled || named ? 130.0 : 64.0;
+  final name = store.name.characters.length > 10 ? '${store.name.characters.take(9)}…' : store.name;
   final top = bubbled ? 34.0 : 0.0;
   final size = Size(width, top + (named ? 80 : 63));
   final f = detail.factor;
@@ -138,68 +137,8 @@ Future<KImage> storePinImage(Store store, PinDetail detail) async {
           ..strokeWidth = 3
           ..color = Colors.white,
       );
-      _text(canvas, store.name, label, halo);
-      _text(canvas, store.name, label, ts(13, weight: medium, color: Colors.black, height: 1.3));
-    }
-  });
-}
-
-/// 실제 장소 핀. 배달 앱처럼 작은 원형 업종 아이콘으로 두고, 확대하면 이름이 붙는다.
-Future<KImage> _placePinImage(Store store, PinDetail detail) async {
-  final (icon, color) = switch (store.category) {
-    StoreCategory.food => (AppIcons.catFood, const Color(0xFFFF8E32)),
-    StoreCategory.cafe => (AppIcons.catCafe, const Color(0xFFFF8E32)),
-    StoreCategory.culture => (AppIcons.catCulture, const Color(0xFF5D7EEC)),
-    StoreCategory.spot => (AppIcons.catSpot, const Color(0xFF86CE37)),
-  };
-
-  if (detail == PinDetail.dot) {
-    return _toKImage(const Size(14, 14), (canvas) {
-      const center = Offset(7, 7);
-      canvas.drawCircle(center, 6, Paint()..color = Colors.white);
-      canvas.drawCircle(center, 4.5, Paint()..color = color);
-    });
-  }
-
-  final picture = await vg.loadPicture(SvgAssetLoader(icon), null);
-  final item = store.visitedAsset == null ? null : await _asset(store.visitedAsset!);
-  final named = detail == PinDetail.named || detail == PinDetail.full;
-  final name = store.name.characters.length > 10 ? '${store.name.characters.take(9)}…' : store.name;
-  final size = Size(named ? 130 : 40, named ? 60 : 40);
-  final f = detail == PinDetail.icon ? 0.75 : (detail == PinDetail.named ? 0.9 : 1.1);
-
-  return _toKImage(size * f, (canvas) {
-    canvas.scale(f);
-    final center = Offset(size.width / 2, 20);
-    canvas.drawCircle(center, 17, Paint()..color = Colors.white);
-    canvas.drawCircle(
-      center,
-      17,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = color,
-    );
-    if (item != null) {
-      paintImage(canvas: canvas, rect: Rect.fromCircle(center: center, radius: 14), image: item, fit: BoxFit.contain);
-    } else {
-      canvas.save();
-      canvas.translate(center.dx - 10, center.dy - 10);
-      canvas.scale(20 / picture.size.width);
-      canvas.drawPicture(picture.picture);
-      canvas.restore();
-    }
-
-    if (named) {
-      final label = Offset(size.width / 2, 49);
-      final halo = ts(12, weight: medium, height: 1.3).copyWith(
-        foreground: Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..color = Colors.white,
-      );
       _text(canvas, name, label, halo);
-      _text(canvas, name, label, ts(12, weight: medium, color: Colors.black, height: 1.3));
+      _text(canvas, name, label, ts(13, weight: medium, color: Colors.black, height: 1.3));
     }
   });
 }

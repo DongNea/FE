@@ -39,9 +39,16 @@ class _MapScreenState extends State<MapScreen> {
   List<Store> _found = const [];
   Timer? _searchTimer;
 
+  /// 아래 창을 끌어올렸는지. 접혀 있으면 기록보기는 폴더 아이콘만 보인다.
+  final _sheetOpen = ValueNotifier(false);
+
+  /// 창 위 버튼까지 포함한 접힘·펼침 높이
+  static const _sheetClosed = 240.0, _sheetExpanded = 440.0;
+
   @override
   void dispose() {
     _searchTimer?.cancel();
+    _sheetOpen.dispose();
     super.dispose();
   }
 
@@ -113,6 +120,18 @@ class _MapScreenState extends State<MapScreen> {
     showStoreDetail(context, store);
   }
 
+  /// 실제 가게 핀에는 인증하면 받는(받은) 상품을 미리 보여준다.
+  Store _pin(GameState state, Store store, Set<String> questIds) {
+    final visits = state.visitsOf(store);
+    final id = storeId(store);
+    final itemId = visits.isEmpty ? signatureItemFor(id) : visits.first.itemId;
+    return store.pinned(
+      itemById(itemId).asset,
+      state: questIds.contains(id) ? PinState.quest : PinState.normal,
+      visited: visits.isNotEmpty,
+    );
+  }
+
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
@@ -123,15 +142,16 @@ class _MapScreenState extends State<MapScreen> {
     final base = state.places.isEmpty ? mockStores : state.places;
     var matched = base.where((s) => (_category == null || s.category == _category) && s.name.contains(_query)).toList();
     if (matched.isEmpty && _query.isNotEmpty) matched = _found;
-    final stores = [
-      for (final s in matched) s.isReal && state.visited(s) ? s.visitedWith(itemById(state.visitsOf(s).first.itemId).asset) : s,
-    ];
     final quests = state.quests;
+    final questIds = {for (final q in quests) if (!q.done) storeId(q.store)};
+    final stores = [for (final s in matched) s.isReal ? _pin(state, s, questIds) : s];
     final top = MediaQuery.paddingOf(context).top;
 
     return LayoutBuilder(
       builder: (context, box) {
         final scale = box.maxWidth / 390;
+        final closed = (_sheetClosed / box.maxHeight).clamp(0.2, 0.5);
+        final open = (_sheetExpanded / box.maxHeight).clamp(closed + 0.1, 0.85);
         return Stack(
           children: [
             Positioned.fill(
@@ -158,23 +178,24 @@ class _MapScreenState extends State<MapScreen> {
                 ],
               ),
             ),
-            DraggableScrollableSheet(
-              initialChildSize: 0.5,
-              minChildSize: 0.12,
-              maxChildSize: 0.75,
+            NotificationListener<DraggableScrollableNotification>(
+              onNotification: (n) {
+                _sheetOpen.value = n.extent > n.minExtent + 0.05;
+                return false;
+              },
+              child: DraggableScrollableSheet(
+              initialChildSize: closed,
+              minChildSize: closed,
+              maxChildSize: open,
+              snap: true,
               builder: (context, controller) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                    child: FilledButton.icon(
-                      onPressed: () => _push(const RecordScreen()),
-                      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
-                      icon: const AppIcon(AppIcons.recordFolder, size: 22),
-                      label: Text(
-                        '기록보기',
-                        style: ts(14, weight: semiBold, color: Colors.white),
-                      ),
+                    child: ValueListenableBuilder(
+                      valueListenable: _sheetOpen,
+                      builder: (context, opened, _) => _RecordButton(opened: opened, onTap: () => _push(const RecordScreen())),
                     ),
                   ),
                   Expanded(
@@ -242,6 +263,7 @@ class _MapScreenState extends State<MapScreen> {
                 ],
               ),
             ),
+            ),
             if (_showResults)
               Positioned(
                 left: 24,
@@ -254,6 +276,40 @@ class _MapScreenState extends State<MapScreen> {
       },
     );
   }
+}
+
+/// 창이 접히면 폴더 아이콘만, 펼치면 '기록보기' 버튼
+class _RecordButton extends StatelessWidget {
+  const _RecordButton({required this.opened, required this.onTap});
+  final bool opened;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => opened
+      ? FilledButton.icon(
+          onPressed: onTap,
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+          icon: const AppIcon(AppIcons.recordFolder, size: 22),
+          label: Text('기록보기', style: ts(14, weight: semiBold, color: Colors.white)),
+        )
+      : Semantics(
+          button: true,
+          label: '기록보기',
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.border)),
+              // 폴더 아이콘 원본이 흰색이라 어둡게 칠한다.
+              child: const ColorFiltered(
+                colorFilter: ColorFilter.mode(AppColors.black, BlendMode.srcIn),
+                child: AppIcon(AppIcons.recordFolder, size: 22),
+              ),
+            ),
+          ),
+        );
 }
 
 class _SearchResults extends StatelessWidget {

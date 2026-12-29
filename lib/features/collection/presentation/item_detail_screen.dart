@@ -46,7 +46,8 @@ class ItemDetailScreen extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(child: Image.asset('assets/room/detail_bg.png', fit: BoxFit.cover)),
-                SafeArea(
+                Positioned.fill(
+                  child: SafeArea(
                   child: Stack(
                     children: [
                       Positioned.fill(top: 60, bottom: 20, child: Image.asset(item.asset, fit: BoxFit.contain)),
@@ -66,6 +67,7 @@ class ItemDetailScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
                 ),
               ],
             ),
