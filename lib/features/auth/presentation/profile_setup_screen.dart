@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/album_picker.dart';
 import '../../../shared/widgets/common.dart';
@@ -54,7 +55,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     );
     return Scaffold(
       backgroundColor: AppColors.gray50,
-      appBar: const AppTopBar('프로필생성', background: AppColors.gray50),
+      appBar: AppTopBar(tr('프로필 생성', 'Create Profile'), background: AppColors.gray50),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
@@ -63,11 +64,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               Expanded(
                 child: ListView(
                   children: [
-                    Text('동네가득에 오신 걸 환영해요!\n간단한 프로필을 생성해요', style: ts(22, weight: semiBold, height: 1.4)),
+                    Text(tr('동네가득에 오신 걸 환영해요!\n간단한 프로필을 생성해요', "Welcome to Dongne Gadeuk!\nLet's set up a simple profile"), style: ts(22, weight: semiBold, height: 1.4)),
                     const SizedBox(height: 36),
                     Center(child: ProfileAvatar(path: _photo, onTap: _pick)),
                     const SizedBox(height: 24),
-                    Text('닉네임', style: ts(16, weight: medium)),
+                    Text(tr('닉네임', 'Nickname'), style: ts(16, weight: medium)),
                     const SizedBox(height: 5),
                     TextField(
                       controller: _nickname,
@@ -88,7 +89,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   ],
                 ),
               ),
-              PrimaryButton('가입하기', onPressed: isNickname(_nickname.text) ? _submit : null),
+              PrimaryButton(tr('가입하기', 'Sign Up'), onPressed: isNickname(_nickname.text) ? _submit : null),
             ],
           ),
         ),

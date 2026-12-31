@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
@@ -51,8 +53,8 @@ class _RoomListState extends State<_RoomList> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(room.name, style: ts(14, weight: semiBold, color: GameColors.dark)),
-            Text(i == state.active ? '적용 중' : '${room.savedAt} 저장', style: ts(12, color: const Color(0xFF8C8C8C))),
+            Text(trData(room.name), style: ts(14, weight: semiBold, color: GameColors.dark)),
+            Text(i == state.active ? tr('적용 중', 'In use') : tr('${room.savedAt} 저장', 'Saved ${room.savedAt}'), style: ts(12, color: const Color(0xFF8C8C8C))),
           ],
         ),
       ),
@@ -74,12 +76,12 @@ class _RoomListState extends State<_RoomList> {
               const SheetHandle(),
               Row(
                 children: [
-                  Text('방 리스트', style: ts(20, weight: semiBold)),
+                  Text(tr('방 리스트', 'Room List'), style: ts(20, weight: semiBold)),
                   const Spacer(),
                   Text('${state.rooms.length}/$maxRooms', style: ts(16, weight: semiBold)),
                 ],
               ),
-              Text('꾸민 방을 저장해두고 원할 때 불러올 수 있어요 (최대 $maxRooms개)', style: ts(14, color: const Color(0xFF8C8C8C))),
+              Text(tr('꾸민 방을 저장해두고 원할 때 불러올 수 있어요 (최대 $maxRooms개)', 'Save your rooms and load them anytime (up to $maxRooms)'), style: ts(14, color: const Color(0xFF8C8C8C))),
               const SizedBox(height: 16),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -94,7 +96,7 @@ class _RoomListState extends State<_RoomList> {
                           height: 200,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: GameColors.peachLine, width: 2)),
-                          child: Text('+ 새 방', style: ts(14, color: GameColors.brown)),
+                          child: Text(tr('+ 새 방', 'Add Preset'), style: ts(14, color: GameColors.brown)),
                         ),
                       ),
                   ],
@@ -102,9 +104,9 @@ class _RoomListState extends State<_RoomList> {
               ),
               const SizedBox(height: 24),
               ButtonPair(
-                GameButton('자랑하기', kind: GameButtonKind.secondary, onTap: () => shareRoom(context, _boundaries[_picked])),
+                GameButton(tr('자랑하기', 'Show Off'), kind: GameButtonKind.secondary, onTap: () => shareRoom(context, _boundaries[_picked])),
                 GameButton(
-                  '내 방에 배치하기',
+                  tr('내 방에 배치하기', 'Place in Room'),
                   onTap: () {
                     state.apply(_picked);
                     Navigator.pop(context);

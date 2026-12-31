@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import 'common.dart';
 
-/// 시안의 '최근항목' 앨범 선택 시트. 고른 사진을 앱 폴더에 저장하고 경로를 돌려준다.
+/// 시안의 tr('최근항목', 'Recents') 앨범 선택 시트. 고른 사진을 앱 폴더에 저장하고 경로를 돌려준다.
 Future<String?> pickFromAlbum(
   BuildContext context, {
   String prefix = 'profile',
@@ -17,7 +18,7 @@ Future<String?> pickFromAlbum(
   final permission = await PhotoManager.requestPermissionExtend();
   if (!context.mounted) return null;
   if (!permission.hasAccess) {
-    showNotReady(context, '사진 접근 권한이 필요해요. 설정에서 허용해주세요');
+    showNotReady(context, tr('사진 접근 권한이 필요해요. 설정에서 허용해주세요', 'Photo access is required. Allow it in your phone settings'));
     await PhotoManager.openSetting();
     return null;
   }
@@ -84,7 +85,7 @@ class _AlbumSheetState extends State<_AlbumSheet> {
     if (bytes == null) {
       if (mounted) {
         setState(() => _saving = false);
-        showNotReady(context, '사진을 불러오지 못했어요');
+        showNotReady(context, tr('사진을 불러오지 못했어요', "Couldn't load photos"));
       }
       return;
     }
@@ -104,12 +105,12 @@ class _AlbumSheetState extends State<_AlbumSheet> {
           children: [
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
             Expanded(
-              child: Text('최근항목', textAlign: TextAlign.center, style: ts(18, weight: semiBold)),
+              child: Text(tr('최근항목', 'Recents'), textAlign: TextAlign.center, style: ts(18, weight: semiBold)),
             ),
             FilledButton(
               onPressed: _selected == null || _saving ? null : _done,
               style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
-              child: Text('선택완료', style: ts(14, weight: semiBold, color: Colors.white)),
+              child: Text(tr('선택완료', 'Done'), style: ts(14, weight: semiBold, color: Colors.white)),
             ),
           ],
         ),
@@ -118,7 +119,7 @@ class _AlbumSheetState extends State<_AlbumSheet> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _assets.isEmpty
-            ? Center(child: Text('사진이 없어요', style: ts(14, color: AppColors.gray500)))
+            ? Center(child: Text(tr('사진이 없어요', 'No photos'), style: ts(14, color: AppColors.gray500)))
             : GridView.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,

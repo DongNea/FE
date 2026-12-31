@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
@@ -36,11 +38,11 @@ class _RoomEditScreenState extends State<RoomEditScreen> {
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('저장하지 않은 변경이 있어요'),
-        content: const Text('지금 꾸민 방을 저장할까요?'),
+        title: Text(tr('저장하지 않은 변경이 있어요', 'Not Saved')),
+        content: Text(tr('지금 꾸민 방을 저장할까요?', 'Save this room?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('저장 안 함')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('저장')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('저장 안 함', 'Leave'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('저장', 'Save'))),
         ],
       ),
     );
@@ -101,8 +103,8 @@ class _RoomEditScreenState extends State<RoomEditScreen> {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Text('방 꾸미기', style: ts(18, weight: semiBold)),
-                  Positioned(left: 12, child: IconButton(tooltip: '뒤로', onPressed: _leave, icon: const AppIcon(AppIcons.back))),
+                  Text(tr('방 꾸미기', 'Decorate'), style: ts(18, weight: semiBold)),
+                  Positioned(left: 12, child: IconButton(tooltip: tr('뒤로', 'Back'), onPressed: _leave, icon: const AppIcon(AppIcons.back))),
                   Positioned(
                     right: 24,
                     child: GestureDetector(
@@ -113,7 +115,7 @@ class _RoomEditScreenState extends State<RoomEditScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(color: GameColors.cream, borderRadius: BorderRadius.circular(100), border: Border.all(color: GameColors.brown, width: 2)),
-                        child: Text('완료', style: ts(16, weight: semiBold, color: GameColors.dark, height: 1.2)),
+                        child: Text(tr('완료', 'Done'), style: ts(16, weight: semiBold, color: GameColors.dark, height: 1.2)),
                       ),
                     ),
                   ),
@@ -151,7 +153,7 @@ class _RoomEditScreenState extends State<RoomEditScreen> {
                           borderRadius: const BorderRadius.horizontal(right: Radius.circular(100)),
                           border: Border.all(color: GameColors.brown, width: 2),
                         ),
-                        child: Text(GameState.instance.room.name, style: ts(16, weight: semiBold, color: GameColors.dark, height: 1.2)),
+                        child: Text(trData(GameState.instance.room.name), style: ts(16, weight: semiBold, color: GameColors.dark, height: 1.2)),
                       ),
                     ),
                   ),
@@ -180,7 +182,7 @@ class _RoomEditScreenState extends State<RoomEditScreen> {
                           onSelect: (v) => setState(() => _source = v == 0 ? null : ItemSource.values[v - 1]),
                         ),
                         const SizedBox(width: 8),
-                        FilterPill<bool>(options: const {true: '최신순', false: '오래된순'}, value: _newestFirst, onSelect: (v) => setState(() => _newestFirst = v)),
+                        FilterPill<bool>(options: {true: tr('최신순', 'Newest'), false: tr('오래된순', 'Oldest')}, value: _newestFirst, onSelect: (v) => setState(() => _newestFirst = v)),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -200,7 +202,7 @@ class _RoomEditScreenState extends State<RoomEditScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Icon(Icons.gavel, color: AppColors.gray400, size: 28),
-                                  Text('마이 아이템 생성', style: ts(10, color: AppColors.gray500)),
+                                  Text(tr('마이 아이템 생성', 'Make My Item'), style: ts(10, color: AppColors.gray500)),
                                 ],
                               ),
                             ),

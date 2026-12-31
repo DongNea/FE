@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/l10n/store_name.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common.dart';
@@ -59,12 +61,12 @@ class _ItemCreateScreenState extends State<ItemCreateScreen> with SingleTickerPr
                       child: Column(
                         children: [
                           Text(
-                            '${widget.storeName}의\n첫 번째 방문자예요!',
+                            tr('${widget.storeName}의\n첫 번째 방문자예요!', "You're the first visitor at\n${storeLabel(widget.storeName)}!"),
                             textAlign: TextAlign.center,
                             style: ts(24, weight: semiBold, height: 1.4),
                           ),
                           const SizedBox(height: 13),
-                          Text('AI가 가게만의 시그니처 아이템을 만들고 있어요', style: ts(14, color: AppColors.gray500)),
+                          Text(tr('AI가 가게만의 시그니처 아이템을 만들고 있어요', "AI is creating this shop's signature item"), style: ts(14, color: AppColors.gray500)),
                         ],
                       ),
                     ),
@@ -90,7 +92,7 @@ class _ItemCreateScreenState extends State<ItemCreateScreen> with SingleTickerPr
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            done ? '아이템을 완성했어요!.. 100%' : '가게 분위기를 담는 중… ${(_progress.value * 100).floor()}%',
+                            done ? tr('아이템을 완성했어요!.. 100%', "Your item's ready!.. 100%") : tr('가게 분위기를 담는 중… ${(_progress.value * 100).floor()}%', "Capturing the shop's vibe… ${(_progress.value * 100).floor()}%"),
                             style: ts(14, color: AppColors.gray500),
                           ),
                         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/shapes.dart';
 import '../../../shared/widgets/common.dart';
@@ -63,12 +64,12 @@ class RecordStyleControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showShapes) ...[
-          Text('모양', style: ts(16, weight: medium)),
+          Text(tr('모양', 'Shape'), style: ts(16, weight: medium)),
           const SizedBox(height: 8),
-          Row(children: [_shape(RecordShape.circle, '원'), _shape(RecordShape.square, '사각형'), _shape(RecordShape.star, '별')]),
+          Row(children: [_shape(RecordShape.circle, tr('원', 'Circle')), _shape(RecordShape.square, tr('사각형', 'Square')), _shape(RecordShape.star, tr('별', 'Star'))]),
           const SizedBox(height: 24),
         ],
-        Text('컬러', style: ts(16, weight: medium)),
+        Text(tr('컬러', 'Color'), style: ts(16, weight: medium)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 9,
@@ -105,8 +106,8 @@ class RecordStyleControls extends StatelessWidget {
         Wrap(
           spacing: 24,
           children: [
-            _toggle('날짜 표시', style.dates, (v) => onChanged(style.copyWith(dates: v))),
-            _toggle('경로 선', style.line, (v) => onChanged(style.copyWith(line: v))),
+            _toggle(tr('날짜 표시', 'Show Date'), style.dates, (v) => onChanged(style.copyWith(dates: v))),
+            _toggle(tr('경로 선', 'Route line'), style.line, (v) => onChanged(style.copyWith(line: v))),
           ],
         ),
       ],
@@ -148,7 +149,7 @@ Future<Color?> showColorGrid(BuildContext context, Color initial) {
             mainAxisSize: MainAxisSize.min,
             children: [
               const SheetHandle(),
-              Text('컬러', style: ts(16, weight: semiBold)),
+              Text(tr('컬러', 'Color'), style: ts(16, weight: semiBold)),
               const SizedBox(height: 12),
               SegmentedButton<int>(
                 showSelectedIcon: false,
@@ -200,7 +201,7 @@ Future<Color?> showColorGrid(BuildContext context, Color initial) {
                 children: [
                   CircleAvatar(radius: 22, backgroundColor: color),
                   const SizedBox(width: 12),
-                  Expanded(child: PrimaryButton('선택', onPressed: () => Navigator.pop(context, color))),
+                  Expanded(child: PrimaryButton(tr('선택', 'Select'), onPressed: () => Navigator.pop(context, color))),
                 ],
               ),
             ],
@@ -285,7 +286,7 @@ class _RgbSliders extends StatelessWidget {
   );
 }
 
-/// 기록 지도의 '모양 설정' 시트
+/// 기록 지도의 tr('모양 설정', 'Style') 시트
 Future<RecordStyle?> showRecordStyleSheet(BuildContext context, RecordStyle initial) {
   var style = initial;
   return showModalBottomSheet<RecordStyle>(
@@ -301,7 +302,7 @@ Future<RecordStyle?> showRecordStyleSheet(BuildContext context, RecordStyle init
               const SheetHandle(),
               RecordStyleControls(style: style, onChanged: (value) => setState(() => style = value)),
               const SizedBox(height: 32),
-              PrimaryButton('적용하기', onPressed: () => Navigator.pop(context, style)),
+              PrimaryButton(tr('적용하기', 'Apply'), onPressed: () => Navigator.pop(context, style)),
             ],
           ),
         ),

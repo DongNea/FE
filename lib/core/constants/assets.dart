@@ -11,6 +11,7 @@ class AppItems {
   static const beigeSofa = 'assets/items/beige_sofa.png';
   static const mysteryPin = 'assets/items/mystery_pin.png';
   static const mystery = 'assets/items/mystery.png';
+  static const mysteryBox = 'assets/items/pin_mystery_box.png';
   static const bookshelf = 'assets/items/bookshelf.png';
   static const toaster = 'assets/items/toaster.png';
 }

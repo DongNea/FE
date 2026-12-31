@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
@@ -44,12 +46,12 @@ class _MakeScreenState extends State<MakeScreen> {
 
   Future<void> _next() async {
     FocusScope.of(context).unfocus();
-    if (_step == 0 && _shape.text.trim().isEmpty) return showNotReady(context, '가구 형태를 입력해주세요');
-    if (_step == 1 && (_material.isEmpty || _mood.isEmpty)) return showNotReady(context, '재질과 분위기를 골라주세요');
+    if (_step == 0 && _shape.text.trim().isEmpty) return showNotReady(context, tr('가구 형태를 입력해주세요', 'Describe the furniture shape'));
+    if (_step == 1 && (_material.isEmpty || _mood.isEmpty)) return showNotReady(context, tr('재질과 분위기를 골라주세요', 'Pick a material and a mood'));
     if (_step < 2) return setState(() => _step++);
-    final ok = await confirmSpend(context, title: '아이템 생성', question: '마이 아이템을 생성하시겠습니까?', action: '생성하기!', cost: makeCost, charge: false);
+    final ok = await confirmSpend(context, title: tr('아이템 생성', 'Create Item'), question: tr('마이 아이템을 생성하시겠습니까?', 'Create a My Item?'), action: tr('생성하기!', 'Create!'), cost: makeCost, charge: false);
     if (!ok || !mounted) return;
-    final tags = [..._material, ..._mood, ..._theme].join(', ');
+    final tags = [..._material, ..._mood, ..._theme].map(trData).join(', ');
     Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => MakeDoneScreen(tags: tags)));
   }
 
@@ -79,7 +81,7 @@ class _MakeScreenState extends State<MakeScreen> {
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(color: picked.contains(value) ? const Color(0xFFFFB79C) : const Color(0xFFD9D9D9)),
               ),
-              child: Text(value, style: ts(13, color: picked.contains(value) ? const Color(0xFFFF5647) : AppColors.black, height: 1.2)),
+              child: Text(trData(value), style: ts(13, color: picked.contains(value) ? const Color(0xFFFF5647) : AppColors.black, height: 1.2)),
             ),
           ),
       ],
@@ -100,7 +102,7 @@ class _MakeScreenState extends State<MakeScreen> {
 
   List<Widget> get _fields => switch (_step) {
     0 => [
-      _label('컬러'),
+      _label(tr('컬러', 'Color')),
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -117,7 +119,7 @@ class _MakeScreenState extends State<MakeScreen> {
         ],
       ),
       const SizedBox(height: 24),
-      _label('가구 형태'),
+      _label(tr('가구 형태', 'Furniture Shape')),
       TextField(
         controller: _shape,
         maxLines: 5,
@@ -126,9 +128,9 @@ class _MakeScreenState extends State<MakeScreen> {
         decoration: InputDecoration(
           hint: Text.rich(
             TextSpan(
-              text: '가구 형태를 입력해주세요\n\n',
+              text: tr('가구 형태를 입력해주세요\n\n', 'Describe the furniture shape\n\n'),
               style: ts(14, color: const Color(0xFF5F5F5F)),
-              children: [TextSpan(text: '규정에 위반되는 형태의 가구를 작성할 경우\n랜덤으로 가구가 생성됩니다.', style: ts(12, color: AppColors.gray400))],
+              children: [TextSpan(text: tr('규정에 위반되는 형태의 가구를 작성할 경우\n랜덤으로 가구가 생성됩니다.', 'If your description violates our policy,\na random item will be generated.'), style: ts(12, color: AppColors.gray400))],
             ),
           ),
           counterText: '',
@@ -136,8 +138,8 @@ class _MakeScreenState extends State<MakeScreen> {
         ),
       ),
     ],
-    1 => [_label('재질'), _chips(_materials, _material, max: 1), const SizedBox(height: 24), _label('분위기'), _chips(_moods, _mood)],
-    _ => [_label('테마 ( 선택 )'), _chips(_themes, _theme)],
+    1 => [_label(tr('재질', 'Material')), _chips(_materials, _material, max: 1), const SizedBox(height: 24), _label(tr('분위기', 'Mood')), _chips(_moods, _mood)],
+    _ => [_label(tr('테마 ( 선택 )', 'Theme ( Optional )')), _chips(_themes, _theme)],
   };
 
   @override
@@ -152,8 +154,8 @@ class _MakeScreenState extends State<MakeScreen> {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Text('마이 아이템', style: ts(18, weight: semiBold)),
-                  Positioned(left: 12, child: IconButton(tooltip: '뒤로', onPressed: () => Navigator.pop(context), icon: const AppIcon(AppIcons.back))),
+                  Text(tr('마이 아이템', 'My Item'), style: ts(18, weight: semiBold)),
+                  Positioned(left: 12, child: IconButton(tooltip: tr('뒤로', 'Back'), onPressed: () => Navigator.pop(context), icon: const AppIcon(AppIcons.back))),
                   Positioned(
                     right: 20,
                     child: TicketBadge(onPlus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const QuestStatusScreen()))),
@@ -167,8 +169,8 @@ class _MakeScreenState extends State<MakeScreen> {
                 child: ClipboardCard(
                   child: Column(
                     children: [
-                      Text('가구 주문서', style: ts(20, weight: semiBold, color: GameColors.dark)),
-                      Text('티켓 $makeCost개를 사용하여\n원하는 아이템의 디자인을 생성해요', textAlign: TextAlign.center, style: ts(12, color: const Color(0xFF8C8C8C))),
+                      Text(tr('가구 주문서', 'Furniture Order Form'), style: ts(20, weight: semiBold, color: GameColors.dark)),
+                      Text(tr('티켓 $makeCost개를 사용하여\n원하는 아이템의 디자인을 생성해요', 'Use $makeCost tickets to generate\na design for the item you want'), textAlign: TextAlign.center, style: ts(12, color: const Color(0xFF8C8C8C))),
                       const SizedBox(height: 16),
                       Expanded(child: SingleChildScrollView(child: Column(children: _fields))),
                       Padding(
@@ -182,11 +184,11 @@ class _MakeScreenState extends State<MakeScreen> {
                         ),
                       ),
                       if (_step == 0)
-                        GameButton('다음 →', onTap: _next)
+                        GameButton(tr('다음 →', 'Next →'), onTap: _next)
                       else
                         ButtonPair(
-                          GameButton('← 이전', kind: GameButtonKind.tertiary, onTap: () => setState(() => _step--)),
-                          GameButton(_step == 2 ? '생성하기!' : '다음 →', onTap: _next),
+                          GameButton(tr('← 이전', '← Back'), kind: GameButtonKind.tertiary, onTap: () => setState(() => _step--)),
+                          GameButton(_step == 2 ? tr('생성하기!', 'Create!') : tr('다음 →', 'Next →'), onTap: _next),
                         ),
                     ],
                   ),
@@ -216,26 +218,26 @@ class MakeDoneScreen extends StatelessWidget {
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: IconButton(tooltip: '뒤로', onPressed: () => Navigator.pop(context), icon: const AppIcon(AppIcons.back)),
+                child: IconButton(tooltip: tr('뒤로', 'Back'), onPressed: () => Navigator.pop(context), icon: const AppIcon(AppIcons.back)),
               ),
-              const GameBanner('나만의 아이템 완성!!'),
+              GameBanner(tr('나만의 아이템 완성!!', 'Your Item Is Ready!!')),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: ItemShowcase(asset: itemById('desk').asset, name: itemById('desk').name, tags: tags),
+                  child: ItemShowcase(asset: itemById('desk').asset, name: trData(itemById('desk').name), tags: tags),
                 ),
               ),
               ButtonPair(
                 GameButton(
-                  '다시 생성하기',
+                  tr('다시 생성하기', 'Regenerate'),
                   kind: GameButtonKind.secondary,
                   onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const MakeScreen())),
                 ),
                 GameButton(
-                  '확정하기',
+                  tr('확정하기', 'Confirm'),
                   onTap: () {
                     // 결과를 확정할 때만 티켓을 쓴다. 생성에 실패하거나 그냥 나가면 차감하지 않는다.
-                    if (!GameState.instance.spend(makeCost)) return showNotReady(context, '티켓이 모자라요');
+                    if (!GameState.instance.spend(makeCost)) return showNotReady(context, tr('티켓이 모자라요', 'Not enough tickets'));
                     GameState.instance.acquire('desk', ItemSource.my);
                     Navigator.pop(context);
                   },

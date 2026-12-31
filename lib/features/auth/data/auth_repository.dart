@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/network/api_client.dart';
 import 'token_storage.dart';
@@ -53,10 +54,10 @@ class ApiAuthRepository implements AuthRepository {
       account = await GoogleSignIn.instance.authenticate();
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      throw ApiException('Google 로그인에 실패했어요');
+      throw ApiException(tr('Google 로그인에 실패했어요', "Google sign-in didn't work"));
     }
     final idToken = account.authentication.idToken;
-    if (idToken == null) throw ApiException('Google ID 토큰을 받지 못했어요');
+    if (idToken == null) throw ApiException(tr('Google ID 토큰을 받지 못했어요', "Didn't get a Google ID token"));
 
     final result = unwrap(await _api.dio.post<dynamic>('/api/auth/login/google', data: {'idToken': idToken}));
     await _tokens.save(result['accessToken'] as String, result['refreshToken'] as String);

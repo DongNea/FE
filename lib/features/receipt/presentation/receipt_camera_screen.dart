@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:photo_manager/photo_manager.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/models.dart';
@@ -43,7 +44,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
     try {
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
-        problem = '이 기기에서는 카메라를 쓸 수 없어요';
+        problem = tr('이 기기에서는 카메라를 쓸 수 없어요', "The camera doesn't work on this device");
       } else {
         final back = cameras.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => cameras.first);
         controller = CameraController(back, ResolutionPreset.high, enableAudio: false);
@@ -52,7 +53,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
     } on CameraException catch (e) {
       await controller?.dispose();
       controller = null;
-      problem = e.code.contains('AccessDenied') ? '설정에서 카메라 권한을 허용해주세요' : '카메라를 열지 못했어요';
+      problem = e.code.contains('AccessDenied') ? tr('설정에서 카메라 권한을 허용해주세요', 'Allow camera permission in Settings') : tr('카메라를 열지 못했어요', "Couldn't open the camera");
     }
     _starting = false;
     if (!mounted) {
@@ -93,7 +94,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
     try {
       path = (await camera.takePicture()).path;
     } on CameraException {
-      if (mounted) showNotReady(context, '사진을 찍지 못했어요. 다시 시도해주세요');
+      if (mounted) showNotReady(context, tr('사진을 찍지 못했어요. 다시 시도해주세요', "Couldn't take the photo. Try again?"));
     }
     if (mounted) setState(() => _busy = false);
     if (path != null) await _scan(path);
@@ -137,12 +138,12 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
             children: [
               const SheetHandle(),
               const Center(child: AppIcon(AppIcons.receiptWarning, size: 99)),
-              Text('영수증을 인식하지 못했어요', textAlign: TextAlign.center, style: ts(22, weight: semiBold, height: 1.4)),
-              Text('아래 내용을 확인하고 다시 시도해주세요', textAlign: TextAlign.center, style: ts(14, color: AppColors.gray500)),
+              Text(tr('영수증을 인식하지 못했어요', "Couldn't read the receipt"), textAlign: TextAlign.center, style: ts(22, weight: semiBold, height: 1.4)),
+              Text(tr('아래 내용을 확인하고 다시 시도해주세요', 'Check the points below and try again'), textAlign: TextAlign.center, style: ts(14, color: AppColors.gray500)),
               const SizedBox(height: 32),
               Center(child: reason(failure.title, failure.body)),
               const SizedBox(height: 8),
-              PrimaryButton('다시 촬영하기', onPressed: () => Navigator.pop(context)),
+              PrimaryButton(tr('다시 촬영하기', 'Retake Photo'), onPressed: () => Navigator.pop(context)),
             ],
           ),
         ),
@@ -159,9 +160,9 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('$_unavailable\n아래 버튼으로 앨범에서 골라주세요', textAlign: TextAlign.center, style: ts(14, color: Colors.white)),
-                  if (_unavailable!.contains('권한'))
-                    TextButton(onPressed: PhotoManager.openSetting, child: Text('설정 열기', style: ts(14, weight: semiBold, color: Colors.white))),
+                  Text(tr('$_unavailable\n아래 버튼으로 앨범에서 골라주세요', '$_unavailable\nPick one from your album below'), textAlign: TextAlign.center, style: ts(14, color: Colors.white)),
+                  if (_unavailable!.contains(tr('권한', 'permission')))
+                    TextButton(onPressed: PhotoManager.openSetting, child: Text(tr('설정 열기', 'Settings'), style: ts(14, weight: semiBold, color: Colors.white))),
                 ],
               ),
       );
@@ -190,7 +191,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
                   child: IconButton(
-                    tooltip: '닫기',
+                    tooltip: tr('닫기', 'Close'),
                     onPressed: () => Navigator.pop(context),
                     icon: const AppIcon(AppIcons.receiptClose),
                   ),
@@ -205,7 +206,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
                 decoration: BoxDecoration(color: const Color(0xFF212121), borderRadius: BorderRadius.circular(100)),
-                child: Text('영수증이 가이드 안에 들어오도록 맞춰주세요', style: ts(14, color: Colors.white)),
+                child: Text(tr('영수증이 가이드 안에 들어오도록 맞춰주세요', 'Fit the receipt inside the guide'), style: ts(14, color: Colors.white)),
               ),
               SvgPicture.asset(AppIcons.receiptPointer, width: 16, height: 14),
               const SizedBox(height: 8),
@@ -215,7 +216,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
                   children: [
                     Semantics(
                       button: true,
-                      label: '앨범에서 고르기',
+                      label: tr('앨범에서 고르기', 'Choose from album'),
                       child: GestureDetector(
                         onTap: _fromAlbum,
                         child: Container(
@@ -233,7 +234,7 @@ class _ReceiptCameraScreenState extends State<ReceiptCameraScreen> with WidgetsB
                       child: Center(
                         child: Semantics(
                           button: true,
-                          label: '촬영',
+                          label: tr('촬영', 'Take photo'),
                           child: GestureDetector(
                             onTap: _shoot,
                             child: Opacity(

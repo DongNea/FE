@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+
 enum StoreCategory { food, cafe, culture, spot }
 
 enum PinState { normal, quest, undiscovered }
@@ -24,6 +25,7 @@ class Store {
     this.address,
     this.phone,
     this.visitedAsset,
+    this.bubble = false,
   });
   final String name, kind;
   final StoreCategory category;
@@ -40,8 +42,11 @@ class Store {
 
   /// 내가 인증한 가게는 받은 아이템 그림으로 핀을 바꾼다.
   final String? visitedAsset;
+
+  /// tr('최초 방문 인증하기!', 'Verify first visit!') 말풍선을 붙일지 (가까운 미방문 가게 몇 곳만)
+  final bool bubble;
   /// 지도 핀에 보여줄 상품 그림을 입힌 복사본
-  Store pinned(String asset, {required PinState state, bool visited = false}) => Store(
+  Store pinned(String asset, {required PinState state, bool visited = false, bool bubble = false}) => Store(
     name: name,
     kind: kind,
     category: category,
@@ -53,6 +58,7 @@ class Store {
     address: address,
     phone: phone,
     visitedAsset: visited ? asset : null,
+    bubble: bubble,
   );
 }
 

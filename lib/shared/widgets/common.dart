@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/l10n/l10n.dart';
+import '../../core/l10n/data_en.dart';
 import '../../core/constants/assets.dart';
 import '../../core/theme/app_theme.dart';
 import '../models/models.dart';
@@ -75,8 +77,9 @@ class PrimaryButton extends StatelessWidget {
 }
 
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
-  const AppTopBar(this.title, {super.key, this.background = Colors.white});
+  const AppTopBar(this.title, {super.key, this.background = Colors.white, this.actions});
   final String title;
+  final List<Widget>? actions;
   final Color background;
 
   @override
@@ -89,6 +92,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     centerTitle: true,
     leading: IconButton(onPressed: () => Navigator.maybePop(context), icon: const AppIcon(AppIcons.back)),
     title: Text(title, style: ts(18, weight: semiBold)),
+    actions: actions,
   );
 }
 
@@ -123,7 +127,7 @@ class PillChip extends StatelessWidget {
         children: [
           if (icon != null) ...[AppIcon(icon!, size: 20), const SizedBox(width: 2)],
           Text(
-            label,
+            trData(label),
             style: ts(fontSize, color: selected ? Colors.white : (outlined ? AppColors.black : AppColors.gray600), height: 1.2),
           ),
         ],
@@ -148,11 +152,15 @@ class RoundIconButton extends StatelessWidget {
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFCFB), Color(0xFFFFEBDA)]),
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: const Color(0xFF997365), width: 2),
+          boxShadow: const [BoxShadow(color: Color(0x26000000), offset: Offset(0, 2))],
         ),
-        child: AppIcon(icon, size: 26),
+        child: ColorFiltered(
+          colorFilter: const ColorFilter.mode(Color(0xFFC98F7C), BlendMode.srcIn),
+          child: AppIcon(icon, size: 26),
+        ),
       ),
     ),
   );
@@ -172,8 +180,8 @@ class SheetHandle extends StatelessWidget {
   );
 }
 
-void showNotReady(BuildContext context, [String message = '디자인 준비 중인 기능이에요']) {
+void showNotReady(BuildContext context, [String? message]) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(SnackBar(content: Text(message ?? tr('디자인 준비 중인 기능이에요', "This one's still being designed"))));
 }

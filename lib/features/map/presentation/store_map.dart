@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
@@ -26,6 +27,19 @@ class StoreMapState extends State<StoreMap> {
   LatLng? _pendingMe;
   Future<void> _queue = Future.value();
   bool _failed = false;
+
+  // 언어가 바뀌면 핀의 이름과 말풍선을 다시 그린다.
+  @override
+  void initState() {
+    super.initState();
+    L10n.locale.addListener(_redraw);
+  }
+
+  @override
+  void dispose() {
+    L10n.locale.removeListener(_redraw);
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(StoreMap oldWidget) {
@@ -135,7 +149,7 @@ class StoreMapState extends State<StoreMap> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
               child: Text(
-                '지도를 불러오지 못했어요.\n앱 키와 플랫폼 등록을 확인해주세요.',
+                tr('지도를 불러오지 못했어요.\n앱 키와 플랫폼 등록을 확인해주세요.', "Couldn't load the map.\nCheck the app key and platform setup."),
                 textAlign: TextAlign.center,
                 style: ts(14),
               ),

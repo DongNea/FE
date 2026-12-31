@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common.dart';
 
@@ -26,7 +27,7 @@ class _RecordDoneScreenState extends State<RecordDoneScreen> {
       if (mounted) setState(() => _saved = true);
     } on GalException catch (e) {
       debugPrint('앨범 저장 실패: ${e.type}');
-      if (mounted) showNotReady(context, '저장하지 못했어요. 사진 접근 권한을 확인해주세요');
+      if (mounted) showNotReady(context, tr('저장하지 못했어요. 사진 접근 권한을 확인해주세요', "Couldn't save. Check photo access"));
     }
   }
 
@@ -53,7 +54,7 @@ class _RecordDoneScreenState extends State<RecordDoneScreen> {
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(8)),
               child: Text(
-                '앨범에 ${widget.video ? '영상' : '이미지'}을 성공적으로 저장했습니다!',
+                widget.video ? tr('앨범에 영상을 성공적으로 저장했습니다!', 'Video saved to your album!') : tr('앨범에 이미지를 성공적으로 저장했습니다!', 'Image saved to your album!'),
                 textAlign: TextAlign.center,
                 style: ts(14, weight: medium),
               ),
@@ -67,7 +68,7 @@ class _RecordDoneScreenState extends State<RecordDoneScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '생성완료!\n내 기록을 자랑해봐요!',
+            tr('생성완료!\n내 기록을 자랑해봐요!', 'Your Log Is Ready!\nShow it off!'),
             textAlign: TextAlign.center,
             style: ts(20, weight: semiBold),
           ),
@@ -77,10 +78,10 @@ class _RecordDoneScreenState extends State<RecordDoneScreen> {
           Row(
             children: [
               Expanded(
-                child: PrimaryButton('공유하기', color: AppColors.fill, textColor: AppColors.gray600, onPressed: _share),
+                child: PrimaryButton(tr('공유하기', 'Share'), color: AppColors.fill, textColor: AppColors.gray600, onPressed: _share),
               ),
               const SizedBox(width: 9),
-              Expanded(child: PrimaryButton('저장하기', color: AppColors.black, onPressed: _save)),
+              Expanded(child: PrimaryButton(tr('저장하기', 'Save'), color: AppColors.black, onPressed: _save)),
             ],
           ),
         ],

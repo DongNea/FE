@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/models.dart';
@@ -45,7 +46,7 @@ class MapHeader extends StatelessWidget {
               onChanged: onQuery,
               style: ts(14),
               decoration: InputDecoration(
-                hintText: '근처 가게 검색하기',
+                hintText: tr('근처 가게 검색하기', 'Search nearby shops'),
                 hintStyle: ts(14, color: const Color(0xFF999999)),
                 suffixIcon: const Padding(padding: EdgeInsets.all(12), child: AppIcon(AppIcons.search)),
                 filled: true,

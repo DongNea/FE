@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/game_ui.dart';
@@ -44,7 +45,7 @@ class _VisitRoomScreenState extends State<VisitRoomScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(widget.owner, style: ts(16, weight: semiBold)),
-                      Text('방문자 25', style: ts(14, color: const Color(0xFF8C8C8C))),
+                      Text(tr('방문자 25', '25 visitors'), style: ts(14, color: const Color(0xFF8C8C8C))),
                     ],
                   ),
                 ],
@@ -55,9 +56,9 @@ class _VisitRoomScreenState extends State<VisitRoomScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _round(Icons.visibility_outlined, _clean ? '아이콘 보기' : '아이콘 숨기기', () => setState(() => _clean = !_clean)),
+                    _round(Icons.visibility_outlined, _clean ? tr('아이콘 보기', 'Show') : tr('아이콘 숨기기', 'Hide'), () => setState(() => _clean = !_clean)),
                     const SizedBox(height: 8),
-                    if (!_clean) _round(Icons.reply, '돌아가기', () => Navigator.pop(context)),
+                    if (!_clean) _round(Icons.reply, tr('돌아가기', 'Back'), () => Navigator.pop(context)),
                   ],
                 ),
               ),

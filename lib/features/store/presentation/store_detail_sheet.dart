@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/store_name.dart';
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/mock/mock_data.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/keyword_icon.dart';
 import '../../receipt/presentation/receipt_camera_screen.dart';
 
 Future<void> showStoreDetail(BuildContext context, Store store) => store.isReal ? _showPlace(context, store) : showModalBottomSheet<void>(
@@ -34,7 +38,7 @@ List<Widget> _myRecords(Store store) {
         children: [
           const Sprite(Arts.mystery, size: 56),
           const SizedBox(width: 12),
-          Expanded(child: Text('아직 인증한 사람이 없어요.\n첫 리뷰를 남기고 아이템을 만들어보세요!', style: ts(14, color: AppColors.gray500))),
+          Expanded(child: Text(tr('아직 인증한 사람이 없어요.\n첫 리뷰를 남기고 아이템을 만들어보세요!', "No one's checked in yet.\nBe the first to review and make an item!"), style: ts(14, color: AppColors.gray500))),
         ],
       ),
     ];
@@ -51,13 +55,13 @@ List<Widget> _myRecords(Store store) {
       children: [
         Image.asset(item.asset, width: 56, height: 56),
         const SizedBox(width: 12),
-        Expanded(child: Text('${item.name}\n내 방문 인증 ${visits.length}회', style: ts(14, weight: medium))),
+        Expanded(child: Text(tr('${item.name}\n내 방문 인증 ${visits.length}회', '${trData(item.name)}\nMy check-ins: ${visits.length}'), style: ts(14, weight: medium))),
       ],
     ),
     const SizedBox(height: 10),
     counts.isEmpty
-        ? Text('남긴 후기 키워드가 없어요', style: ts(14, color: AppColors.gray500))
-        : Wrap(spacing: 6, runSpacing: 6, children: [for (final e in counts.entries) Chip(label: Text('${e.key} ${e.value}', style: ts(12)))]),
+        ? Text(tr('남긴 후기 키워드가 없어요', 'No review tags yet'), style: ts(14, color: AppColors.gray500))
+        : Wrap(spacing: 6, runSpacing: 6, children: [for (final e in counts.entries) Chip(avatar: KeywordIcon(e.key, size: 18), label: Text('${trData(e.key)} ${e.value}', style: ts(12)))]),
   ];
 }
 
@@ -78,20 +82,21 @@ Future<void> _showPlace(BuildContext context, Store store) => showModalBottomShe
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Center(child: SheetHandle()),
-          Text(store.name, style: ts(20, weight: semiBold)),
-          Text(store.kind, style: ts(14, color: AppColors.gray500)),
+          Text(storeLabel(store.name), style: ts(20, weight: semiBold)),
+          if (koreanStoreName(store.name) case final korean?) Text(korean, style: ts(12, color: AppColors.gray500)),
+          Text(trData(store.kind), style: ts(14, color: AppColors.gray500)),
           const SizedBox(height: 12),
           Text(store.address!, style: ts(14)),
           if (store.phone?.isNotEmpty == true) Text(store.phone!, style: ts(14, color: AppColors.gray500)),
           const SizedBox(height: 16),
-          Text('영업시간·사진 정보는 아직 없어요', style: ts(12, color: AppColors.gray400)),
+          Text(tr('영업시간·사진 정보는 아직 없어요', "Hours and photos aren't available yet"), style: ts(12, color: AppColors.gray400)),
           const SizedBox(height: 12),
           ..._myRecords(store),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: PrimaryButton(
-              '영수증 인증하기',
+              tr('영수증 인증하기', 'Verify receipt'),
               onPressed: () {
                 Navigator.of(sheet).pop();
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReceiptCameraScreen(store: store)));
@@ -156,9 +161,11 @@ class _StoreDetailState extends State<_StoreDetail> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(widget.store.name == '가게명' ? '프린샌드위치' : widget.store.name, style: ts(22, weight: semiBold)),
-                          _info(AppIcons.mapPin, '경기 화성시 효행구 봉담읍 와우로 110 1층 101호'),
-                          _info(AppIcons.clock, '영업 중  22:00 까지'),
+                          Text(storeLabel(widget.store.name == '가게명' ? '프린샌드위치' : widget.store.name), style: ts(22, weight: semiBold)),
+                          if (koreanStoreName(widget.store.name == '가게명' ? '프린샌드위치' : widget.store.name) case final korean?)
+                            Text(korean, style: ts(12, color: AppColors.gray500)),
+                          _info(AppIcons.mapPin, tr('경기 화성시 효행구 봉담읍 와우로 110 1층 101호', '1F #101, 110 Wau-ro, Bongdam-eup, Hwaseong')),
+                          _info(AppIcons.clock, tr('영업 중  22:00 까지', 'Open  until 22:00')),
                         ],
                       ),
                     ),
@@ -198,7 +205,7 @@ class _StoreDetailState extends State<_StoreDetail> {
                             border: Border(bottom: BorderSide(width: 3, color: _tab == i ? Colors.black : Colors.transparent)),
                           ),
                           child: Text(
-                            _tabs[i],
+                            trData(_tabs[i]),
                             style: ts(
                               16,
                               weight: _tab == i ? medium : FontWeight.w400,
@@ -226,7 +233,7 @@ class _StoreDetailState extends State<_StoreDetail> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
             child: PrimaryButton(
-              '영수증 인증하고 아이템 받기',
+              tr('영수증 인증하고 아이템 받기', 'Verify Receipt & Get Item'),
               onPressed: () {
                 final navigator = Navigator.of(context);
                 navigator.pop();
@@ -242,7 +249,7 @@ class _StoreDetailState extends State<_StoreDetail> {
   Widget _reviewList() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('방문자 리뷰  332', style: ts(18, weight: semiBold)),
+      Text(tr('방문자 리뷰  332', 'Visitor Reviews  332'), style: ts(18, weight: semiBold)),
       const SizedBox(height: 12),
       for (final (index, (label, count)) in _reviews.indexed)
         Opacity(
@@ -251,7 +258,7 @@ class _StoreDetailState extends State<_StoreDetail> {
           height: 44,
           margin: const EdgeInsets.only(bottom: 8),
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: const Color(0xFFFFF0EA), borderRadius: BorderRadius.circular(8)),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -259,14 +266,16 @@ class _StoreDetailState extends State<_StoreDetail> {
                 alignment: Alignment.centerLeft,
                 widthFactor: (count / 325).clamp(0.12, 1).toDouble(),
                 heightFactor: 1,
-                child: const ColoredBox(color: Color(0x99FF5647)),
+                child: const ColoredBox(color: Color(0xFFFF9C93)),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
                   children: [
+                    KeywordIcon(label),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(label, style: ts(14, weight: semiBold)),
+                      child: Text(trData(label), style: ts(14, weight: semiBold)),
                     ),
                     Text('$count', style: ts(13, color: AppColors.gray500)),
                   ],
@@ -282,7 +291,7 @@ class _StoreDetailState extends State<_StoreDetail> {
             onPressed: () => setState(() => _allReviews = true),
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.gray500),
-            label: Text('더보기', style: ts(14, color: AppColors.gray500)),
+            label: Text(tr('더보기', 'More'), style: ts(14, color: AppColors.gray500)),
           ),
         ),
     ],
@@ -294,7 +303,7 @@ class _StoreDetailState extends State<_StoreDetail> {
     child: Column(
       children: [
         Text(
-          '프린 샌드위치의\n시그니처 아이템 리스트',
+          tr('프린 샌드위치의\n시그니처 아이템 리스트', "Prin Sandwich's\nSignature Item List"),
           textAlign: TextAlign.center,
           style: ts(18, weight: semiBold),
         ),
@@ -328,7 +337,7 @@ class _StoreDetailState extends State<_StoreDetail> {
                                 ),
                             ],
                           ),
-                          Text(name, style: ts(12)),
+                          Text(trData(name), style: ts(12)),
                         ],
                       ),
                     ),
@@ -343,7 +352,7 @@ class _StoreDetailState extends State<_StoreDetail> {
                             borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(10)),
                           ),
                           child: Text(
-                            owned ? '획득!' : '미획득',
+                            owned ? tr('획득!', 'Got it!') : tr('미획득', 'Locked'),
                             style: ts(12, weight: medium, color: owned ? Colors.white : const Color(0xFF4F4F4F), height: 1.2),
                           ),
                         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/game_ui.dart';
 
@@ -65,10 +66,10 @@ class RoomView extends StatelessWidget {
                   ),
                 ),
               if (picked != null) ...[
-                _handle(Offset(picked.x - 14, picked.y + 6), const Color(0xFFFF6557), Icons.archive_outlined, '빼기', onRemove!),
-                _handle(Offset(picked.x - 14, picked.y + itemById(picked.id).spot.$3 - 34), const Color(0xFFF3B841), Icons.flip, '뒤집기', onFlip!),
-                _handle(Offset(picked.x + itemById(picked.id).spot.$3 - 14, picked.y + 6), GameColors.brownFrame, Icons.arrow_drop_up, '앞으로', () => onOrder!(1)),
-                _handle(Offset(picked.x + itemById(picked.id).spot.$3 - 14, picked.y + itemById(picked.id).spot.$3 - 34), GameColors.brownFrame, Icons.arrow_drop_down, '뒤로', () => onOrder!(-1)),
+                _handle(Offset(picked.x - 14, picked.y + 6), const Color(0xFFFF6557), Icons.archive_outlined, tr('빼기', 'Remove'), onRemove!),
+                _handle(Offset(picked.x - 14, picked.y + itemById(picked.id).spot.$3 - 34), const Color(0xFFF3B841), Icons.flip, tr('뒤집기', 'Flip'), onFlip!),
+                _handle(Offset(picked.x + itemById(picked.id).spot.$3 - 14, picked.y + 6), GameColors.brownFrame, Icons.arrow_drop_up, tr('앞으로', 'Forward'), () => onOrder!(1)),
+                _handle(Offset(picked.x + itemById(picked.id).spot.$3 - 14, picked.y + itemById(picked.id).spot.$3 - 34), GameColors.brownFrame, Icons.arrow_drop_down, tr('뒤로', 'Backward'), () => onOrder!(-1)),
               ],
             ],
           ),

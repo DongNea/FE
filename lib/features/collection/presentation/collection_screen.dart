@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/store_name.dart';
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
@@ -59,7 +62,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('수집한 아이템', style: ts(14, weight: medium, color: GameColors.dark)),
+              Text(tr('수집한 아이템', 'Collected Items'), style: ts(14, weight: medium, color: GameColors.dark)),
               Row(
                 children: [
                   Text('$count', style: ts(20, weight: semiBold, color: GameColors.dark)),
@@ -94,13 +97,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     onSelect: (v) => setState(() => _source = v == 0 ? null : ItemSource.values[v - 1]),
                   ),
                   const SizedBox(width: 8),
-                  FilterPill<bool>(options: const {true: '최신순', false: '오래된순'}, value: _newestFirst, onSelect: (v) => setState(() => _newestFirst = v)),
+                  FilterPill<bool>(options: {true: tr('최신순', 'Newest'), false: tr('오래된순', 'Oldest')}, value: _newestFirst, onSelect: (v) => setState(() => _newestFirst = v)),
                 ],
               ),
               const SizedBox(height: 14),
               Expanded(
                 child: list.isEmpty
-                    ? Center(child: Text('아직 아이템이 없어요', style: ts(14, color: AppColors.gray500)))
+                    ? Center(child: Text(tr('아직 아이템이 없어요', 'No items yet'), style: ts(14, color: AppColors.gray500)))
                     : GridView.builder(
                         padding: const EdgeInsets.only(bottom: 16),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 9, crossAxisSpacing: 9),
@@ -128,8 +131,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
           Column(
             children: [
               Expanded(child: Center(child: Image.asset(itemById(o.id).asset))),
-              Text(itemById(o.id).name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, weight: semiBold, color: GameColors.dark, height: 1.3)),
-              Text(o.store.isEmpty ? sourceLabels[o.source]! : o.store, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10, color: AppColors.gray500, height: 1.3)),
+              Text(trData(itemById(o.id).name), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, weight: semiBold, color: GameColors.dark, height: 1.3)),
+              Text(o.store.isEmpty ? trData(sourceLabels[o.source]!) : storeLabel(o.store), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10, color: AppColors.gray500, height: 1.3)),
             ],
           ),
           if (o.isNew)
@@ -181,14 +184,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   List<Widget> _questTab(BuildContext context) {
     void openQuests() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const QuestStatusScreen()));
-    const days = ['월', '화', '수', '목', '금', '토', '일'];
+    final days = [tr('월', 'Mon'), tr('화', 'Tue'), tr('수', 'Wed'), tr('목', 'Thu'), tr('금', 'Fri'), tr('토', 'Sat'), tr('일', 'Sun')];
     String dayLabel(String date) {
       final d = DateTime.parse(date.replaceAll('.', '-'));
       return '${date.substring(5)} (${days[d.weekday - 1]})';
     }
 
     final done = [
-      for (final v in GameState.instance.completedQuests) (dayLabel(v.verifiedOn), '일일 퀘스트 달성', v.store, v.itemId),
+      for (final v in GameState.instance.completedQuests) (dayLabel(v.verifiedOn), tr('일일 퀘스트 달성', 'Daily quest done'), v.store, v.itemId),
     ];
     if (done.isEmpty) {
       return [
@@ -197,11 +200,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: ClipboardCard(
             child: Column(
               children: [
-                Text('아직 달성한 퀘스트가 없어요', style: ts(20, weight: semiBold)),
+                Text(tr('아직 달성한 퀘스트가 없어요', 'No quests completed yet'), style: ts(20, weight: semiBold)),
                 const SizedBox(height: 4),
-                Text('오늘의 일일 퀘스트로 동네 가게를\n탐험하고 티켓을 모아보세요', textAlign: TextAlign.center, style: ts(14, color: const Color(0xFF8C8C8C))),
+                Text(tr('오늘의 일일 퀘스트로 동네 가게를\n탐험하고 티켓을 모아보세요', 'Explore local shops with daily quests\nand collect tickets'), textAlign: TextAlign.center, style: ts(14, color: const Color(0xFF8C8C8C))),
                 const SizedBox(height: 20),
-                GameButton('오늘의 퀘스트 보러가기 →', onTap: openQuests),
+                GameButton(tr('오늘의 퀘스트 보러가기 →', "See Today's Quests →"), onTap: openQuests),
               ],
             ),
           ),
@@ -214,9 +217,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
         child: Row(
           children: [
-            _stat('지금까지 달성한 퀘스트', Icons.military_tech, '${done.length}개'),
+            _stat(tr('지금까지 달성한 퀘스트', 'Quests completed'), Icons.military_tech, tr('${done.length}개', '${done.length}')),
             const SizedBox(width: 8),
-            _stat('보유 티켓', Icons.confirmation_number, '${GameState.instance.tickets}장'),
+            _stat(tr('보유 티켓', 'My tickets'), Icons.confirmation_number, tr('${GameState.instance.tickets}장', '${GameState.instance.tickets}')),
           ],
         ),
       ),
@@ -279,12 +282,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
         listenable: GameState.instance,
         builder: (context, _) => Column(
           children: [
-            Padding(padding: const EdgeInsets.all(12), child: Text('내 컬렉션', style: ts(18, weight: semiBold))),
+            Padding(padding: const EdgeInsets.all(12), child: Text(tr('내 컬렉션', 'My Collection'), style: ts(18, weight: semiBold))),
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 24),
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(color: GameColors.brownLine, borderRadius: BorderRadius.circular(100)),
-              child: Row(children: [_segment('내 아이템', false), _segment('퀘스트', true)]),
+              child: Row(children: [_segment(tr('내 아이템', 'My Items'), false), _segment(tr('퀘스트', 'Quests'), true)]),
             ),
             if (_quests) ..._questTab(context) else ..._itemTab(context),
           ],

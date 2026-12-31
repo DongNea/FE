@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/game_ui.dart';
@@ -28,7 +30,7 @@ Future<void> shareRoom(BuildContext context, GlobalKey boundary) async {
     ShareParams(
       files: [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png')],
       fileNameOverrides: const ['my_room.png'],
-      text: '동네가득에서 꾸민 내 방',
+      text: tr('동네가득에서 꾸민 내 방', 'My room on Dongne Gadeuk'),
       sharePositionOrigin: origin,
     ),
   );
@@ -58,15 +60,15 @@ class _MyRoomScreenState extends State<MyRoomScreen> {
   void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   Future<void> _rename() async {
-    final controller = TextEditingController(text: GameState.instance.room.name);
+    final controller = TextEditingController(text: trData(GameState.instance.room.name));
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('방 이름', style: ts(18, weight: semiBold)),
+        title: Text(tr('방 이름', 'Room name'), style: ts(18, weight: semiBold)),
         content: TextField(controller: controller, maxLength: 10, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('저장')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소', 'Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('저장', 'Save'))),
         ],
       ),
     );
@@ -113,9 +115,9 @@ class _MyRoomScreenState extends State<MyRoomScreen> {
                       children: [
                         FutureBuilder<String>(
                           future: _nickname,
-                          builder: (context, s) => Text((s.data ?? '').isEmpty ? '닉네임' : s.data!, style: ts(16, weight: semiBold)),
+                          builder: (context, s) => Text((s.data ?? '').isEmpty ? tr('닉네임', 'Nickname') : s.data!, style: ts(16, weight: semiBold)),
                         ),
-                        Text('방문자 12', style: ts(14, color: const Color(0xFF8C8C8C))),
+                        Text(tr('방문자 12', '12 visitors'), style: ts(14, color: const Color(0xFF8C8C8C))),
                       ],
                     ),
                     const Spacer(),
@@ -138,7 +140,7 @@ class _MyRoomScreenState extends State<MyRoomScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    StrokeText(state.room.name, size: 18, stroke: GameColors.dark),
+                                    StrokeText(trData(state.room.name), size: 18, stroke: GameColors.dark),
                                     const SizedBox(width: 5),
                                     const Icon(Icons.edit_outlined, size: 17, color: Colors.white),
                                   ],
@@ -159,13 +161,13 @@ class _MyRoomScreenState extends State<MyRoomScreen> {
                           children: [
                             _side('assets/room/btn_up.png', '', () => setState(() => _menuOpen = !_menuOpen)),
                             if (_menuOpen) ...[
-                              _side('assets/room/btn_rooms.png', '방 리스트', () => showRoomList(context)),
+                              _side('assets/room/btn_rooms.png', tr('방 리스트', 'Room List'), () => showRoomList(context)),
                               _side(
                                 _clean ? 'assets/room/btn_show.png' : 'assets/room/btn_hide.png',
-                                _clean ? '아이콘\n보기' : '아이콘\n숨기기',
+                                _clean ? tr('아이콘\n보기', 'Show') : tr('아이콘\n숨기기', 'Hide'),
                                 () => setState(() => _clean = !_clean),
                               ),
-                              _side('assets/room/btn_make.png', '아이템\n생성', () => _push(const MakeScreen())),
+                              _side('assets/room/btn_make.png', tr('아이템\n생성', 'Create'), () => _push(const MakeScreen())),
                             ],
                           ],
                         ),
@@ -175,8 +177,8 @@ class _MyRoomScreenState extends State<MyRoomScreen> {
                 ),
                 if (!_clean)
                   ButtonPair(
-                    GameButton('방 공유하기', kind: GameButtonKind.secondary, icon: Icons.share_outlined, onTap: () => shareRoom(context, _boundary)),
-                    GameButton('방 꾸미기', icon: Icons.format_paint_outlined, onTap: () => _push(const RoomEditScreen())),
+                    GameButton(tr('방 공유하기', 'Share Room'), kind: GameButtonKind.secondary, icon: Icons.share_outlined, onTap: () => shareRoom(context, _boundary)),
+                    GameButton(tr('방 꾸미기', 'Decorate'), icon: Icons.format_paint_outlined, onTap: () => _push(const RoomEditScreen())),
                   )
                 else
                   const SizedBox(height: 56),

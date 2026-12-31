@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/store_name.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
@@ -29,7 +31,7 @@ class _QuestStatusScreenState extends State<QuestStatusScreen> {
   Widget _stat(String title, String icon, String value) => Expanded(
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-      decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFBDBCE))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -66,7 +68,7 @@ class _QuestStatusScreenState extends State<QuestStatusScreen> {
     final all = GameState.instance.quests;
     final quests = [...all.where((q) => !q.done), ...all.where((q) => q.done)];
     return Scaffold(
-      appBar: const AppTopBar('일일 퀘스트 현황', background: AppColors.gray50),
+      appBar: AppTopBar(tr('일일 퀘스트 현황', 'Daily Quest Status'), background: AppColors.gray50),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -81,13 +83,13 @@ class _QuestStatusScreenState extends State<QuestStatusScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('오늘 다녀온 가게', style: ts(20, weight: semiBold)),
-                      Text('${visited.length}곳', style: ts(28, weight: semiBold)),
+                      Text(tr('오늘 다녀온 가게', 'Visited Today'), style: ts(20, weight: semiBold)),
+                      Text(tr('${visited.length}곳', '${visited.length} shops'), style: ts(28, weight: semiBold)),
                     ],
                   ),
                 ),
                 if (current == null)
-                  Center(child: Text('아직 다녀온 가게가 없어요', style: ts(14, color: AppColors.gray600)))
+                  Center(child: Text(tr('아직 다녀온 가게가 없어요', 'No visits yet today'), style: ts(14, color: AppColors.gray600)))
                 else ...[
                   Align(
                     alignment: const Alignment(0, 0.4),
@@ -101,7 +103,7 @@ class _QuestStatusScreenState extends State<QuestStatusScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(100)),
-                      child: Text(current.store, style: ts(14, weight: semiBold, height: 1.2)),
+                      child: Text(storeLabel(current.store), style: ts(14, weight: semiBold, height: 1.2)),
                     ),
                   ),
                   if (visited.length > 1) ...[
@@ -117,7 +119,7 @@ class _QuestStatusScreenState extends State<QuestStatusScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('오늘의 일일 퀘스트', style: ts(20, weight: semiBold)),
+                Text(tr('오늘의 일일 퀘스트', "Today's Daily Quests"), style: ts(20, weight: semiBold)),
                 const SizedBox(height: 12),
                 _QuestProgress(done: GameState.instance.questsDoneToday),
               ],
@@ -139,18 +141,18 @@ class _QuestStatusScreenState extends State<QuestStatusScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('퀘스트 현황', style: ts(20, weight: semiBold)),
+                Text(tr('퀘스트 현황', 'Quest Status'), style: ts(20, weight: semiBold)),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    _stat('지금까지 달성한 퀘스트', AppIcons.medal, '${GameState.instance.completedQuests.length}개'),
+                    _stat(tr('지금까지 달성한 퀘스트', 'Quests completed'), AppIcons.medal, tr('${GameState.instance.completedQuests.length}개', '${GameState.instance.completedQuests.length}')),
                     const SizedBox(width: 10),
-                    _stat('보유 티켓', AppIcons.ticketRed, '${GameState.instance.tickets}장'),
+                    _stat(tr('보유 티켓', 'My tickets'), AppIcons.ticketRed, tr('${GameState.instance.tickets}장', '${GameState.instance.tickets}')),
                   ],
                 ),
                 const SizedBox(height: 16),
-                _menu(AppIcons.menuRoom, '티켓으로 마이 아이템 만들러 가기', () => const MakeScreen()),
-                _menu(AppIcons.menuGacha, '티켓으로 가챠하러 가기', () => const GachaScreen()),
+                _menu(AppIcons.menuRoom, tr('티켓으로 마이 아이템 만들러 가기', 'Use tickets to create My Items'), () => const MakeScreen()),
+                _menu(AppIcons.menuGacha, tr('티켓으로 가챠하러 가기', 'Use tickets to play Gacha'), () => const GachaScreen()),
               ],
             ),
           ),
@@ -182,8 +184,8 @@ class _QuestProgress extends StatelessWidget {
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(color: AppColors.black, borderRadius: BorderRadius.circular(5)),
-                  child: Text('티켓 ${done * questReward}장 획득완료!', style: ts(13, weight: semiBold, color: Colors.white, height: 1.2)),
+                  decoration: BoxDecoration(color: const Color(0xFF856255), borderRadius: BorderRadius.circular(5)),
+                  child: Text(tr('티켓 ${done * questReward}장 획득완료!', '${done * questReward} tickets earned!'), style: ts(13, weight: semiBold, color: Colors.white, height: 1.2)),
                 ),
               ),
             ),
@@ -205,7 +207,7 @@ class _QuestProgress extends StatelessWidget {
                 decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(100)),
               ),
             ),
-            for (final (i, label) in ['1개', '2개', '3개'].indexed)
+            for (final (i, label) in [tr('1개', '1'), tr('2개', '2'), tr('3개', '3')].indexed)
               Positioned(
                 left: i == 2 ? null : (i == 0 ? 0 : width / 2 - 10),
                 right: i == 2 ? 0 : null,

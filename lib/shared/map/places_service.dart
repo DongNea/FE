@@ -5,17 +5,18 @@ import '../../core/constants/app_config.dart';
 import '../mock/mock_data.dart';
 import '../models/models.dart';
 
-/// 카카오 로컬 API로 성신여대 주변의 실제 가게를 가져온다.
+/// 카카오 로컬 API로 주어진 위치 주변의 실제 가게를 가져온다. 위치가 없으면 성신여대 기준.
 class PlacesService {
   PlacesService([Dio? dio]) : _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://dapi.kakao.com/v2/local/search/'));
   final Dio _dio;
 
-  Future<List<Store>> nearby() async {
+  Future<List<Store>> nearby({double latitude = AppConfig.homeLatitude, double longitude = AppConfig.homeLongitude}) async {
+    final at = {'x': '$longitude', 'y': '$latitude'};
     final results = await Future.wait([
-      _search('category.json', {'category_group_code': 'FD6'}, StoreCategory.food, '음식점'),
-      _search('category.json', {'category_group_code': 'CE7'}, StoreCategory.cafe, '카페'),
-      _search('category.json', {'category_group_code': 'CT1'}, StoreCategory.culture, '문화시설'),
-      _search('keyword.json', {'query': '소품샵'}, StoreCategory.spot, '소품샵'),
+      _search('category.json', {'category_group_code': 'FD6', ...at}, StoreCategory.food, '음식점'),
+      _search('category.json', {'category_group_code': 'CE7', ...at}, StoreCategory.cafe, '카페'),
+      _search('category.json', {'category_group_code': 'CT1', ...at}, StoreCategory.culture, '문화시설'),
+      _search('keyword.json', {'query': '소품샵', ...at}, StoreCategory.spot, '소품샵'),
     ]);
     final seen = <String>{};
     return [
@@ -39,13 +40,15 @@ class PlacesService {
   }
 
   /// 주변 목록에 없는 가게를 이름으로 찾는다. (MAP-05)
-  Future<List<Store>> search(String query) async =>
-      [for (final (_, store) in await _search('keyword.json', {'query': query}, StoreCategory.spot, '검색 결과', radius: 3000)) store];
+  Future<List<Store>> search(String query, {double latitude = AppConfig.homeLatitude, double longitude = AppConfig.homeLongitude}) async => [
+    for (final (_, store) in await _search('keyword.json', {'query': query, 'x': '$longitude', 'y': '$latitude'}, StoreCategory.spot, '검색 결과', radius: 3000))
+      store,
+  ];
 
   Future<List<(String, Store)>> _search(String path, Map<String, String> query, StoreCategory category, String kind, {int radius = 700}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       path,
-      queryParameters: {...query, 'x': AppConfig.homeLongitude, 'y': AppConfig.homeLatitude, 'radius': radius, 'size': 15},
+      queryParameters: {...query, 'radius': radius, 'size': 15},
       options: Options(headers: {'Authorization': 'KakaoAK ${AppConfig.kakaoRestApiKey}'}),
     );
     return [

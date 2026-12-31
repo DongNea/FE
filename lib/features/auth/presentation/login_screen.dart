@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
@@ -30,7 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
     } catch (_) {
-      if (mounted) showNotReady(context, '로그인에 실패했어요. 잠시 후 다시 시도해주세요');
+      if (mounted) showNotReady(context, tr('로그인에 실패했어요. 잠시 후 다시 시도해주세요', "We couldn't log you in. Please try again in a moment"));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -47,10 +48,10 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             children: [
               const Spacer(flex: 27),
-              Text('동네가득', style: ts(28, weight: semiBold, height: 1.4)),
+              Text(tr('동네가득', 'Dongne Gadeuk'), style: ts(28, weight: semiBold, height: 1.4)),
               const SizedBox(height: 5),
               Text(
-                '동네가득과 함께 지금 바로 숨겨진\n우리 동네의 비밀명소들을 탐험해보세요!',
+                tr('동네가득과 함께 지금 바로 숨겨진\n우리 동네의 비밀명소들을 탐험해보세요!', "Start exploring your area's hidden gems with Dongne Gadeuk!"),
                 textAlign: TextAlign.center,
                 style: ts(14, color: const Color(0xFF8E8E8E)),
               ),
@@ -59,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(color: AppColors.black, borderRadius: BorderRadius.circular(5)),
                 child: Text(
-                  '3초만에 가입하기!',
+                  tr('3초만에 가입하기!', 'Sign up in 3 seconds!'),
                   style: ts(14, weight: semiBold, color: Colors.white, height: 1.2),
                 ),
               ),
@@ -79,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const AppIcon(AppIcons.google, size: 23),
                       const SizedBox(width: 16),
                       Text(
-                        'Google로 계속하기',
+                        tr('Google로 계속하기', 'Continue with Google'),
                         style: ts(16, weight: medium, color: const Color(0xFF1D1C2B)),
                       ),
                     ],
@@ -91,20 +92,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   GestureDetector(
-                    onTap: () => showPolicy(context, '이용약관', termsDraft),
-                    child: Text('이용약관', style: link),
+                    onTap: () => showPolicy(context, tr('이용약관', 'Terms of Service'), termsDraft),
+                    child: Text(tr('이용약관', 'Terms of Service'), style: link),
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 13),
                     child: Text('|', style: TextStyle(color: AppColors.gray400)),
                   ),
                   GestureDetector(
-                    onTap: () => showPolicy(context, '개인정보처리방침', privacyDraft),
-                    child: Text('개인정보처리방침', style: link),
+                    onTap: () => showPolicy(context, tr('개인정보처리방침', 'Privacy Policy'), privacyDraft),
+                    child: Text(tr('개인정보처리방침', 'Privacy Policy'), style: link),
                   ),
                 ],
               ),
-              if (AppConfig.useMockAuth) Text('개발용 목 로그인', style: ts(11, color: AppColors.gray400)),
+              if (AppConfig.useMockAuth) Text(tr('개발용 목 로그인', 'Dev mock login'), style: ts(11, color: AppColors.gray400)),
               const SizedBox(height: 24),
             ],
           ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/store_name.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../models/models.dart';
 import 'common.dart';
@@ -33,8 +35,7 @@ class StorePin extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Sprite(store.art, size: 50),
-                  if (store.state == PinState.undiscovered) ...[
-                    Text('?', style: ts(25, color: Colors.white, height: 1)),
+                  if (store.bubble) ...[
                     Positioned(
                       top: -30,
                       left: -35,
@@ -42,8 +43,8 @@ class StorePin extends StatelessWidget {
                       child: Center(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                          decoration: BoxDecoration(color: const Color(0xFF4A4A4A), borderRadius: BorderRadius.circular(5)),
-                          child: Text('🔥최초 방문 인증하기!', style: ts(12, weight: medium, color: Colors.white, height: 1.2)),
+                          decoration: BoxDecoration(color: const Color(0xFF856255), borderRadius: BorderRadius.circular(5)),
+                          child: Text(tr('최초 방문 인증하기!', 'Verify first visit!'), style: ts(12, weight: medium, color: Colors.white, height: 1.2)),
                         ),
                       ),
                     ),
@@ -52,7 +53,7 @@ class StorePin extends StatelessWidget {
               ),
             ),
             Text(
-              store.name,
+              storeLabel(store.name),
               style: ts(13, weight: medium, color: Colors.black, height: 1.3),
             ),
           ],

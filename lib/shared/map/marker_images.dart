@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 
+import '../../core/l10n/store_name.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../models/models.dart';
 import '../shapes.dart';
@@ -61,9 +63,8 @@ enum PinDetail {
 }
 
 /// 가게 핀. 업종 구분 없이 상품 그림 카드로 보여준다. (업종은 상단 필터에서만 쓴다)
-/// 오늘의 퀘스트 가게는 분홍 카드, 미발견 매장은 '?' 와 '최초 방문 인증하기' 말풍선.
+/// 오늘의 퀘스트 가게는 분홍 카드, 미방문 가게는 '?' 선물상자 (가까운 곳은 말풍선).
 Future<KImage> storePinImage(Store store, PinDetail detail) async {
-  final undiscovered = store.state == PinState.undiscovered;
   final quest = store.state == PinState.quest;
 
   if (detail == PinDetail.dot) {
@@ -77,9 +78,11 @@ Future<KImage> storePinImage(Store store, PinDetail detail) async {
   final art = store.art;
   final image = await _asset(art.asset);
   final named = detail == PinDetail.named || detail == PinDetail.full;
-  final bubbled = undiscovered && detail == PinDetail.full;
-  final width = bubbled || named ? 130.0 : 64.0;
-  final name = store.name.characters.length > 10 ? '${store.name.characters.take(9)}…' : store.name;
+  final bubbled = store.bubble && detail == PinDetail.full;
+  final width = bubbled || named ? (L10n.isEn ? 160.0 : 130.0) : 64.0;
+  final full = storeLabel(store.name);
+  final limit = L10n.isEn ? 18 : 10;
+  final name = full.characters.length > limit ? '${full.characters.take(limit - 1)}…' : full;
   final top = bubbled ? 34.0 : 0.0;
   final size = Size(width, top + (named ? 80 : 63));
   final f = detail.factor;
@@ -112,11 +115,9 @@ Future<KImage> storePinImage(Store store, PinDetail detail) async {
     }
     canvas.restore();
 
-    if (undiscovered) _text(canvas, '?', box.center, ts(25, color: Colors.white, height: 1));
-
     if (bubbled) {
       final bubble = RRect.fromRectAndRadius(Rect.fromLTWH(2, 0, width - 4, 25), const Radius.circular(5));
-      final paint = Paint()..color = const Color(0xFF4A4A4A);
+      final paint = Paint()..color = const Color(0xFF856255);
       canvas.drawRRect(bubble, paint);
       canvas.drawPath(
         Path()
@@ -126,7 +127,7 @@ Future<KImage> storePinImage(Store store, PinDetail detail) async {
           ..close(),
         paint,
       );
-      _text(canvas, '🔥최초 방문 인증하기!', Offset(width / 2, 12.5), ts(12, weight: medium, color: Colors.white, height: 1.2));
+      _text(canvas, tr('최초 방문 인증하기!', 'Verify first visit!'), Offset(width / 2, 12.5), ts(12, weight: medium, color: Colors.white, height: 1.2));
     }
 
     if (named) {

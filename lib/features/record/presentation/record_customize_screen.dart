@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common.dart';
@@ -14,7 +15,7 @@ import 'record_done_screen.dart';
 import 'record_painters.dart';
 import 'record_style_controls.dart';
 
-/// 영상이면 '미리보기', 이미지면 '모양 꾸미기'
+/// 영상이면 tr('미리보기', 'Preview'), 이미지면 tr('모양 꾸미기', 'Customize Shape')
 class RecordCustomizeScreen extends StatefulWidget {
   const RecordCustomizeScreen({super.key, required this.video, required this.style, required this.periodLabel, required this.spots});
   final List<Spot> spots;
@@ -62,7 +63,7 @@ class _RecordCustomizeScreenState extends State<RecordCustomizeScreen> {
       );
     } catch (e) {
       debugPrint('기록 생성 실패: $e');
-      if (mounted) showNotReady(context, '만들지 못했어요. 다시 시도해주세요');
+      if (mounted) showNotReady(context, tr('만들지 못했어요. 다시 시도해주세요', "Couldn't make it. Try again?"));
     } finally {
       if (mounted) setState(() => _rendering = null);
     }
@@ -77,7 +78,7 @@ class _RecordCustomizeScreenState extends State<RecordCustomizeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppTopBar(widget.video ? '미리보기' : '모양 꾸미기'),
+    appBar: AppTopBar(widget.video ? tr('미리보기', 'Preview') : tr('모양 꾸미기', 'Customize Shape')),
     body: SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -101,7 +102,7 @@ class _RecordCustomizeScreenState extends State<RecordCustomizeScreen> {
               const SizedBox(height: 12),
             ],
             PrimaryButton(
-              _rendering != null ? '만드는 중…' : (widget.video ? '영상 만들기' : '이미지 저장하기'),
+              _rendering != null ? tr('만드는 중…', 'Making it…') : (widget.video ? tr('영상 만들기', 'Make Video') : tr('이미지 저장하기', 'Save Image')),
               onPressed: _rendering != null ? null : _create,
             ),
           ],

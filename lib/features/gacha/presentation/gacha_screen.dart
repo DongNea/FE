@@ -3,12 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/game_ui.dart';
 import '../../quest/presentation/quest_status_screen.dart';
+import 'gacha_balls.dart';
 import 'gacha_effects.dart';
 
 /// 가챠 API(다른 사용자가 만든 아이템)가 없어 예시 목록에서 뽑는다.
@@ -86,7 +89,9 @@ class _GachaScreenState extends State<GachaScreen> with SingleTickerProviderStat
                           decoration: BoxDecoration(color: Color(0x1A856255), borderRadius: BorderRadius.all(Radius.elliptical(200, 40))),
                         ),
                       ),
-                      Positioned.fill(child: Image.asset('assets/room/gacha_machine.png', fit: BoxFit.fill)),
+                      Positioned.fill(child: Image.asset('assets/room/gacha_glass.png', fit: BoxFit.fill)),
+                      Positioned(left: 35 * s, top: 122.5 * s, width: 515 * s, height: 557.5 * s, child: const GachaBalls()),
+                      Positioned.fill(child: Image.asset('assets/room/gacha_body.png', fit: BoxFit.fill)),
                       Positioned(
                         left: (296 - 89) * s,
                         top: (663 - 89) * s,
@@ -117,16 +122,16 @@ class _GachaScreenState extends State<GachaScreen> with SingleTickerProviderStat
       backgroundColor: GameColors.cream,
       title: Text(title, style: ts(18, weight: semiBold)),
       content: SingleChildScrollView(child: Text(lines.join('\n'), style: ts(14))),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('닫기'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('닫기', 'Close')))],
     ),
   );
 
   Future<void> _draw() async {
     if (_busy) return;
     final pool = _pool();
-    if (pool.isEmpty) return showNotReady(context, '지금은 뽑을 아이템이 없어요');
+    if (pool.isEmpty) return showNotReady(context, tr('지금은 뽑을 아이템이 없어요', 'Nothing to draw right now'));
     setState(() => _busy = true);
-    final ok = await confirmSpend(context, title: '마이 아이템 가챠', question: '가챠를 진행하시겠습니까?', action: '가챠 뽑기!', cost: gachaCost);
+    final ok = await confirmSpend(context, title: tr('마이 아이템 가챠', 'My Item Gacha'), question: tr('가챠를 진행하시겠습니까?', 'Play the Gacha?'), action: tr('가챠 뽑기!', 'Draw!'), cost: gachaCost);
     if (!mounted) return;
     if (!ok) return setState(() => _busy = false);
     final item = pool[math.Random().nextInt(pool.length)];
@@ -181,7 +186,7 @@ class _GachaScreenState extends State<GachaScreen> with SingleTickerProviderStat
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
-                    IconButton(tooltip: '뒤로', onPressed: _busy ? null : () => Navigator.pop(context), icon: const AppIcon(AppIcons.back)),
+                    IconButton(tooltip: tr('뒤로', 'Back'), onPressed: _busy ? null : () => Navigator.pop(context), icon: const AppIcon(AppIcons.back)),
                     const Spacer(),
                     TicketBadge(onPlus: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const QuestStatusScreen()))),
                   ],
@@ -193,9 +198,9 @@ class _GachaScreenState extends State<GachaScreen> with SingleTickerProviderStat
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Text('동네 친구가 만든\n마이 아이템 뽑기', style: ts(22, weight: semiBold, color: GameColors.dark))),
-                  _chip('획득 확률', () => _info(context, '획득 확률', [for (final i in _pool()) '${i.name}  ${(100 / _pool().length).toStringAsFixed(1)}%'])),
-                  _chip('출현 아이템', () => _info(context, '출현 아이템', [for (final i in _pool()) i.name])),
+                  Expanded(child: Text(tr('동네 친구가 만든\n마이 아이템 뽑기', 'Draw My Items\nby local friends'), style: ts(22, weight: semiBold, color: GameColors.dark))),
+                  _chip(tr('획득 확률', 'Odds'), () => _info(context, tr('획득 확률', 'Odds'), [for (final i in _pool()) '${trData(i.name)}  ${(100 / _pool().length).toStringAsFixed(1)}%'])),
+                  _chip(tr('출현 아이템', 'Prizes'), () => _info(context, tr('출현 아이템', 'Prizes'), [for (final i in _pool()) trData(i.name)])),
                 ],
               ),
             ),
@@ -223,11 +228,11 @@ class _GachaScreenState extends State<GachaScreen> with SingleTickerProviderStat
               children: [
                 const AppIcon(AppIcons.ticketRed, size: 22),
                 const SizedBox(width: 4),
-                Text('$gachaCost장 ', style: ts(14, color: GameColors.dark)),
-                Text('1회', style: ts(14, weight: semiBold, color: const Color(0xFFFF5647))),
+                Text(tr('$gachaCost장 ', '$gachaCost tickets '), style: ts(14, color: GameColors.dark)),
+                Text(tr('1회', '/ draw'), style: ts(14, weight: semiBold, color: const Color(0xFFFF5647))),
               ],
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 12), child: GameButton('가챠 뽑기', onTap: _draw)),
+            Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 12), child: GameButton(tr('가챠 뽑기', 'Draw Gacha'), onTap: _draw)),
           ],
         ),
       ),
@@ -414,21 +419,21 @@ class _ResultScreenState extends State<_ResultScreen> with TickerProviderStateMi
               padding: const EdgeInsets.fromLTRB(24, 30, 24, 16),
               child: Column(
                 children: [
-                  ScaleTransition(scale: _banner, child: GameBanner(widget.isNew ? '신규 아이템 획득!' : '아이템 획득!')),
+                  ScaleTransition(scale: _banner, child: GameBanner(widget.isNew ? tr('신규 아이템 획득!', 'New Item Unlocked!') : tr('아이템 획득!', 'Item get!'))),
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: ItemShowcase(
                         asset: widget.item.asset,
-                        name: widget.item.name,
-                        tags: kindLabels[widget.item.kind]!,
+                        name: trData(widget.item.name),
+                        tags: trData(kindLabels[widget.item.kind]!),
                         badge: widget.isNew ? 'NEW!' : null,
                         spin: _spin,
                         pop: _pop,
                       ),
                     ),
                   ),
-                  GameButton('확정하기', onTap: () => Navigator.pop(context)),
+                  GameButton(tr('확정하기', 'Confirm'), onTap: () => Navigator.pop(context)),
                 ],
               ),
             ),

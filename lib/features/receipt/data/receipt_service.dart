@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/state/game_state.dart';
 import 'receipt_parser.dart';
@@ -44,16 +45,16 @@ class ReceiptService {
     try {
       lines = await _channel.invokeListMethod<String>('recognize', path) ?? const [];
     } on MissingPluginException {
-      throw const ReceiptFailure('아직 지원하지 않는 기기예요', '영수증 글자 인식은 휴대폰에서만 돼요');
+      throw ReceiptFailure(tr('아직 지원하지 않는 기기예요', "This device isn't supported yet"), tr('영수증 글자 인식은 휴대폰에서만 돼요', 'Receipt scanning only works on phones'));
     } on PlatformException {
-      throw const ReceiptFailure('글자를 읽지 못했어요', '잠시 후 다시 시도해주세요');
+      throw ReceiptFailure(tr('글자를 읽지 못했어요', "Couldn't read the text"), tr('잠시 후 다시 시도해주세요', 'Try again in a bit'));
     }
     final parsed = parseReceipt(lines);
     if (!parsed.isReceipt) {
-      throw const ReceiptFailure('빛 반사 · 흔들림', '결제 날짜와 금액이 보이도록 영수증 전체를 선명하게 촬영해주세요');
+      throw ReceiptFailure(tr('빛 반사 · 흔들림', 'Glare · Blur'), tr('결제 날짜와 금액이 보이도록 영수증 전체를 선명하게 촬영해주세요', 'Snap the whole receipt clearly, with the date and total showing'));
     }
     if (!_allowOld && parsed.paidDate != today()) {
-      throw const ReceiptFailure('오늘 영수증이 아니에요', '오늘 결제한 영수증만 인증할 수 있어요');
+      throw ReceiptFailure(tr('오늘 영수증이 아니에요', "That's not today's receipt"), tr('오늘 결제한 영수증만 인증할 수 있어요', "Only today's receipts count"));
     }
 
     final state = GameState.instance;
@@ -67,10 +68,10 @@ class ReceiptService {
         }
       }
       if (matched == null && state.places.isNotEmpty) {
-        throw const ReceiptFailure('등록되지 않은 매장이에요', '지도에서 가게를 고른 뒤 인증해주세요');
+        throw ReceiptFailure(tr('등록되지 않은 매장이에요', "We don't know this store yet"), tr('지도에서 가게를 고른 뒤 인증해주세요', 'Pick the store on the map, then verify'));
       }
     } else if (matched.isReal && !receiptMentions(lines, matched.name)) {
-      throw ReceiptFailure('다른 가게의 영수증 같아요', "영수증에서 '${matched.name}'을(를) 찾지 못했어요");
+      throw ReceiptFailure(tr('다른 가게의 영수증 같아요', "Looks like another store's receipt"), tr("영수증에서 '${matched.name}'을(를) 찾지 못했어요", "Couldn't find '${matched.name}' on the receipt"));
     }
 
     final name = matched != null ? storeDisplayName(matched) : parsed.storeName ?? (lines.isEmpty ? '우리 동네 가게' : lines.first);
@@ -78,7 +79,7 @@ class ReceiptService {
         ? 'a:${parsed.approval}:${parsed.paidDate}'
         : '${parsed.paidDate}:${parsed.paidTime}:${parsed.amount}:${normalizeText(name)}';
     if (state.usedReceipt(key)) {
-      throw const ReceiptFailure('이미 인증된 영수증', '같은 영수증은 한 번만 인증할 수 있어요');
+      throw ReceiptFailure(tr('이미 인증된 영수증', 'Receipt already verified'), tr('같은 영수증은 한 번만 인증할 수 있어요', 'Each receipt can only be verified once'));
     }
 
     return ReceiptInfo(

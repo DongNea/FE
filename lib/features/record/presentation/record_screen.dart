@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/store_name.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/models.dart';
@@ -38,7 +40,8 @@ class _RecordScreenState extends State<RecordScreen> {
         if (v.paidDate.compareTo(from) >= 0 &&
             v.paidDate.compareTo(to) <= 0 &&
             (_category == null || v.category == _category!.index) &&
-            v.store.contains(_query))
+            v.store.contains(_query) ||
+            storeLabel(v.store).toLowerCase().contains(_query.toLowerCase()))
           v,
     ];
   }
@@ -114,7 +117,7 @@ class _RecordScreenState extends State<RecordScreen> {
           Positioned(
             right: 24,
             top: top + 122,
-            child: RoundIconButton(AppIcons.layers, label: '모양 설정', onTap: _openStyle),
+            child: RoundIconButton(AppIcons.layers, label: tr('모양 설정', 'Style'), onTap: _openStyle),
           ),
           DraggableScrollableSheet(
             initialChildSize: 0.66,
@@ -129,7 +132,7 @@ class _RecordScreenState extends State<RecordScreen> {
                     onPressed: () => Navigator.pop(context),
                     icon: const AppIcon(AppIcons.pinWhite, size: 22),
                     label: Text(
-                      '지도보기',
+                      tr('지도보기', 'Map'),
                       style: ts(14, weight: semiBold, color: Colors.white),
                     ),
                   ),
@@ -146,41 +149,41 @@ class _RecordScreenState extends State<RecordScreen> {
                       padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
                       children: [
                         const SheetHandle(),
-                        Text('탐험 기록 저장하기', style: ts(18, weight: semiBold)),
-                        Text('내 동네 탐험을 영상이나 이미지로 남겨보세요', style: ts(14, color: AppColors.gray500)),
+                        Text(tr('탐험 기록 저장하기', 'Save Exploration Log'), style: ts(18, weight: semiBold)),
+                        Text(tr('내 동네 탐험을 영상이나 이미지로 남겨보세요', 'Keep your trip as a video or image'), style: ts(14, color: AppColors.gray500)),
                         const SizedBox(height: 24),
-                        Text('저장형식', style: ts(16, weight: semiBold)),
+                        Text(tr('저장형식', 'Format'), style: ts(16, weight: semiBold)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            _format(true, AppIcons.play, '영상', '경로를 따라 프로필 이동'),
+                            _format(true, AppIcons.play, tr('영상', 'Video'), tr('경로를 따라 프로필 이동', 'Avatar follows route')),
                             const SizedBox(width: 10),
-                            _format(false, AppIcons.image, '이미지', '지도 모습 그대로 이미지 저장'),
+                            _format(false, AppIcons.image, tr('이미지', 'Image'), tr('지도 모습 그대로 이미지 저장', 'Saves the map as is')),
                           ],
                         ),
                         const SizedBox(height: 18),
-                        Text('범위 (지역)', style: ts(16, weight: semiBold)),
+                        Text(tr('범위 (지역)', 'Area (Region)'), style: ts(16, weight: semiBold)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            PillChip('내 탐험 전체', fontSize: 14, outlined: false, selected: true, onTap: () {}),
+                            PillChip(tr('내 탐험 전체', 'All My Trips'), fontSize: 14, outlined: false, selected: true, onTap: () {}),
                             const SizedBox(width: 4),
                             PillChip(
-                              '지역설정하기',
+                              tr('지역설정하기', 'Set Region'),
                               fontSize: 14,
                               outlined: false,
                               selected: false,
-                              onTap: () => showNotReady(context, '지역 설정은 아직 준비 중이에요'),
+                              onTap: () => showNotReady(context, tr('지역 설정은 아직 준비 중이에요', 'Picking an area is coming soon')),
                             ),
                           ],
                         ),
                         const SizedBox(height: 18),
-                        Text('기간', style: ts(16, weight: semiBold)),
+                        Text(tr('기간', 'Period'), style: ts(16, weight: semiBold)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 4,
                           children: [
-                            for (final (i, label) in ['이번주', '이번달', '최근 3개월'].indexed)
+                            for (final (i, label) in [tr('이번주', 'This week'), tr('이번달', 'This month'), tr('최근 3개월', 'Last 3 months')].indexed)
                               PillChip(
                                 label,
                                 fontSize: 14,
@@ -212,7 +215,7 @@ class _RecordScreenState extends State<RecordScreen> {
                           ),
                           icon: const AppIcon(AppIcons.calendar, size: 20),
                           label: Text(
-                            _period == -1 ? _periodLabel : '기간 직접설정',
+                            _period == -1 ? _periodLabel : tr('기간 직접설정', 'Custom period'),
                             style: ts(14, weight: medium, color: AppColors.gray600),
                           ),
                         ),
@@ -220,13 +223,13 @@ class _RecordScreenState extends State<RecordScreen> {
                         if (_visits.isEmpty)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: Text('이 기간에는 인증한 기록이 없어요. 영수증을 인증하면 여기에 쌓여요', style: ts(13, color: AppColors.gray500)),
+                            child: Text(tr('이 기간에는 인증한 기록이 없어요. 영수증을 인증하면 여기에 쌓여요', 'Nothing from these dates yet. Verify a receipt and it shows up here'), style: ts(13, color: AppColors.gray500)),
                           ),
                         PrimaryButton(
-                          '제작하기',
+                          tr('제작하기', 'Create'),
                           onPressed: () {
                             final spots = spotsFrom(_visits);
-                            if (spots.isEmpty) return showNotReady(context, '선택한 기간에 기록이 없어요');
+                            if (spots.isEmpty) return showNotReady(context, tr('선택한 기간에 기록이 없어요', 'No records for those dates'));
                             Navigator.of(context)
                                 .push(
                               MaterialPageRoute<void>(

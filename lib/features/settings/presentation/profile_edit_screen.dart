@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/album_picker.dart';
@@ -67,7 +68,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       borderSide: const BorderSide(color: AppColors.border),
     );
     return Scaffold(
-      appBar: const AppTopBar('프로필수정'),
+      appBar: AppTopBar(tr('프로필 수정', 'Edit Profile')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
@@ -83,10 +84,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                           _photo = null;
                           _removed = true;
                         }),
-                        child: Text('사진 삭제', style: ts(14, color: AppColors.gray500)),
+                        child: Text(tr('사진 삭제', 'Remove photo'), style: ts(14, color: AppColors.gray500)),
                       ),
                     const SizedBox(height: 24),
-                    Text('닉네임', style: ts(16, weight: medium)),
+                    Text(tr('닉네임', 'Nickname'), style: ts(16, weight: medium)),
                     const SizedBox(height: 5),
                     TextField(
                       controller: _nickname,
@@ -105,7 +106,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   ],
                 ),
               ),
-              PrimaryButton('완료', onPressed: isNickname(_nickname.text) ? _submit : null),
+              PrimaryButton(tr('완료하기', 'Done'), onPressed: isNickname(_nickname.text) ? _submit : null),
             ],
           ),
         ),

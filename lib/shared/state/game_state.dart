@@ -128,8 +128,20 @@ class GameState extends ChangeNotifier {
 
   /// 카카오에서 불러온 주변 가게. 저장하지 않는다.
   List<Store> places = const [];
-  void setPlaces(List<Store> value) {
+
+  /// 오늘의 퀘스트를 뽑는 가게 목록. 이동할 때마다 퀘스트가 바뀌지 않게 하루 동안 고정한다.
+  /// 다만 내 위치를 모를 때 뽑았다면, 위치를 처음 알게 된 순간 한 번 바꾼다.
+  List<Store> _questPool = const [];
+  String _questDate = '';
+  bool _questNearMe = false;
+
+  void setPlaces(List<Store> value, {bool nearMe = false}) {
     places = value;
+    if (_questPool.isEmpty || _questDate != today() || (nearMe && !_questNearMe)) {
+      _questPool = value;
+      _questDate = today();
+      _questNearMe = nearMe;
+    }
     notifyListeners();
   }
 
@@ -140,7 +152,7 @@ class GameState extends ChangeNotifier {
 
   /// 오늘 제안하는 퀘스트 5곳. 날짜가 바뀌면 새로 뽑힌다.
   List<Quest> get quests {
-    final pool = places.isEmpty ? mockStores : places;
+    final pool = _questPool.isEmpty ? mockStores : _questPool;
     return dailyQuests(pool, today(), done: {for (final v in completedQuests) if (v.verifiedOn == today()) v.storeId});
   }
 

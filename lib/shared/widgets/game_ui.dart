@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/data_en.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/constants/assets.dart';
 import '../../core/theme/app_theme.dart';
 import '../state/game_state.dart';
@@ -307,8 +309,8 @@ class FolderTabs extends StatelessWidget {
                   border: Border.all(color: GameColors.brownLine, width: 2),
                 ),
                 child: i == selected
-                    ? Text(labels[i], style: ts(16, weight: semiBold, color: GameColors.dark, height: 1.2))
-                    : StrokeText(labels[i], size: 16, stroke: GameColors.dark),
+                    ? Text(trData(labels[i]), style: ts(16, weight: semiBold, color: GameColors.dark, height: 1.2))
+                    : StrokeText(trData(labels[i]), size: 16, stroke: GameColors.dark),
               ),
             ),
           ),
@@ -340,7 +342,7 @@ class FilterPill<T> extends StatelessWidget {
             children: [
               Icon(e.key == value ? Icons.radio_button_checked : Icons.radio_button_off, size: 18, color: GameColors.brown),
               const SizedBox(width: 6),
-              Text(e.value, style: ts(14, color: GameColors.dark)),
+              Text(trData(e.value), style: ts(14, color: GameColors.dark)),
             ],
           ),
         ),
@@ -351,7 +353,7 @@ class FilterPill<T> extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label ?? options[value]!, style: ts(14, weight: semiBold, color: GameColors.dark, height: 1.2)),
+          Text(trData(label ?? options[value]!), style: ts(14, weight: semiBold, color: GameColors.dark, height: 1.2)),
           const Icon(Icons.keyboard_arrow_down, size: 18, color: GameColors.dark),
         ],
       ),
@@ -391,7 +393,7 @@ class ClipboardCard extends StatelessWidget {
 Future<bool> confirmSpend(BuildContext context, {required String title, required String question, required String action, required int cost, bool charge = true}) async {
   final tickets = GameState.instance.tickets;
   if (tickets < cost) {
-    showNotReady(context, '티켓이 ${cost - tickets}장 모자라요');
+    showNotReady(context, tr('티켓이 ${cost - tickets}장 모자라요', 'You need ${cost - tickets} more ticket(s)'));
     return false;
   }
   final ok = await showDialog<bool>(
@@ -412,8 +414,8 @@ Future<bool> confirmSpend(BuildContext context, {required String title, required
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: '티켓 $cost', style: const TextStyle(color: Color(0xFFFF6557))),
-                      TextSpan(text: '개를 소모하여\n$question'),
+                      TextSpan(text: tr('티켓 $cost', '$cost tickets'), style: const TextStyle(color: Color(0xFFFF6557))),
+                      TextSpan(text: tr('개를 소모하여\n$question', ' will be used.\n$question')),
                     ],
                   ),
                   textAlign: TextAlign.center,
@@ -426,7 +428,7 @@ Future<bool> confirmSpend(BuildContext context, {required String title, required
                   decoration: BoxDecoration(color: const Color(0xFFFFEFE7), borderRadius: BorderRadius.circular(12), border: Border.all(color: GameColors.roomBg)),
                   child: Column(
                     children: [
-                      Text('보유 재화 변동사항', style: ts(12, color: GameColors.brown)),
+                      Text(tr('보유 재화 변동사항', 'Balance change'), style: ts(12, color: GameColors.brown)),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -441,7 +443,7 @@ Future<bool> confirmSpend(BuildContext context, {required String title, required
                 ),
                 const SizedBox(height: 20),
                 ButtonPair(
-                  GameButton('취소하기', kind: GameButtonKind.secondary, onTap: () => Navigator.pop(context, false)),
+                  GameButton(tr('취소하기', 'Cancel'), kind: GameButtonKind.secondary, onTap: () => Navigator.pop(context, false)),
                   GameButton(action, onTap: () => Navigator.pop(context, true)),
                 ),
               ],

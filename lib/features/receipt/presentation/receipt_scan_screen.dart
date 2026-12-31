@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/l10n/store_name.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/models.dart';
@@ -73,7 +75,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
     final info = _info;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppTopBar(info == null ? '' : '인증 정보 확인'),
+      appBar: AppTopBar(info == null ? '' : tr('인증 정보 확인', 'Confirm Details')),
       body: SafeArea(child: info == null ? _scanning() : _result(info)),
     );
   }
@@ -98,7 +100,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
                 left: 0,
                 right: 0,
                 top: 20,
-                child: Text('영수증 정보 스캔 중....', textAlign: TextAlign.center, style: ts(22, weight: semiBold, height: 1.4)),
+                child: Text(tr('영수증 정보 스캔 중....', 'Scanning receipt...'), textAlign: TextAlign.center, style: ts(22, weight: semiBold, height: 1.4)),
               ),
               Positioned(
                 left: 80,
@@ -168,7 +170,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
             children: [
-              Text('영수증 내용을 스캔했어요\n내용을 확인해주세요', style: ts(22, weight: semiBold, color: const Color(0xFF4E281B), height: 1.4)),
+              Text(tr('영수증 내용을 스캔했어요\n내용을 확인해주세요', 'We scanned your receipt\nPlease check the details'), style: ts(22, weight: semiBold, color: const Color(0xFF4E281B), height: 1.4)),
               const SizedBox(height: 31),
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
@@ -183,11 +185,11 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
                 ),
                 child: Column(
                   children: [
-                    row('매장명', info.storeName),
-                    row('주소', info.address),
-                    row('결제 일시', info.paidAt),
-                    row('결제 금액', info.amount),
-                    row('승인 번호', info.approvalNumber),
+                    row(tr('매장명', 'Shop'), storeLabel(info.storeName)),
+                    row(tr('주소', 'Address'), info.address),
+                    row(tr('결제 일시', 'Paid on'), info.paidAt),
+                    row(tr('결제 금액', 'Amount'), info.amount),
+                    row(tr('승인 번호', 'Approval No.'), info.approvalNumber),
                   ],
                 ),
               ),
@@ -200,14 +202,14 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
             children: [
               Expanded(
                 child: PrimaryButton(
-                  '다시 촬영',
+                  tr('다시 촬영', 'Retake'),
                   color: const Color(0xFFF7F8FB),
                   textColor: AppColors.gray600,
                   onPressed: () => Navigator.pop(context),
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: PrimaryButton('인증하기', onPressed: _confirming ? null : _confirm)),
+              Expanded(child: PrimaryButton(tr('인증하기', 'Verify'), onPressed: _confirming ? null : _confirm)),
             ],
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
@@ -98,8 +99,8 @@ class _BottomNav extends StatelessWidget {
           height: 75,
           child: Row(
             children: [
-              item(AppIcons.navMap, '동네지도', active: selected == 0, onTap: () => onSelect(0)),
-              item(AppIcons.navRoom, '방 꾸미기', active: selected == 1, onTap: () => onSelect(1)),
+              item(AppIcons.navMap, tr('동네지도', 'Map'), active: selected == 0, onTap: () => onSelect(0)),
+              item(AppIcons.navRoom, tr('방 꾸미기', 'Decorate'), active: selected == 1, onTap: () => onSelect(1)),
               Expanded(
                 child: Center(
                   child: GestureDetector(
@@ -118,8 +119,8 @@ class _BottomNav extends StatelessWidget {
                   ),
                 ),
               ),
-              item(AppIcons.navCollection, '내 컬렉션', active: selected == 2, onTap: () => onSelect(2)),
-              item(AppIcons.navGacha, '가챠', active: false, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GachaScreen()))),
+              item(AppIcons.navCollection, tr('내 컬렉션', 'My Collection'), active: selected == 2, onTap: () => onSelect(2)),
+              item(AppIcons.navGacha, tr('가챠', 'Gacha'), active: false, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GachaScreen()))),
             ],
           ),
         ),

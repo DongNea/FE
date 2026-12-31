@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/store_name.dart';
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/state/game_state.dart';
@@ -51,17 +54,17 @@ class ItemDetailScreen extends StatelessWidget {
                   child: Stack(
                     children: [
                       Positioned.fill(top: 60, bottom: 20, child: Image.asset(item.asset, fit: BoxFit.contain)),
-                      Positioned(left: 32, top: 130, child: _bubble('음식이 맛있어요')),
-                      Positioned(right: 30, top: 70, child: _bubble('양이 많아요')),
-                      Positioned(right: 50, bottom: 16, child: _bubble('재료가 신선해요')),
+                      Positioned(left: 32, top: 130, child: _bubble(trData('음식이 맛있어요'))),
+                      Positioned(right: 30, top: 70, child: _bubble(trData('양이 많아요'))),
+                      Positioned(right: 50, bottom: 16, child: _bubble(trData('재료가 신선해요'))),
                       SizedBox(
                         width: double.infinity,
                         height: 52,
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            Text('아이템 상세', style: ts(18, weight: semiBold)),
-                            Positioned(left: 12, child: IconButton(tooltip: '뒤로', onPressed: () => Navigator.pop(context), icon: const AppIcon(AppIcons.back))),
+                            Text(tr('아이템 상세', 'Item Details'), style: ts(18, weight: semiBold)),
+                            Positioned(left: 12, child: IconButton(tooltip: tr('뒤로', 'Back'), onPressed: () => Navigator.pop(context), icon: const AppIcon(AppIcons.back))),
                           ],
                         ),
                       ),
@@ -72,16 +75,16 @@ class ItemDetailScreen extends StatelessWidget {
               ],
             ),
           ),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8), child: NamePill(item.name, size: 18)),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8), child: NamePill(trData(item.name), size: 18)),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
               child: Column(
                 children: [
                   _box([
-                    Text(owned.store.isEmpty ? '획득 방법' : '매장정보', style: ts(12, color: AppColors.gray500)),
+                    Text(owned.store.isEmpty ? tr('획득 방법', 'How you got it') : tr('매장정보', 'Shop Info'), style: ts(12, color: AppColors.gray500)),
                     const SizedBox(height: 6),
-                    Text(owned.store.isEmpty ? sourceLabels[owned.source]! : owned.store, style: ts(16, weight: semiBold)),
+                    Text(owned.store.isEmpty ? trData(sourceLabels[owned.source]!) : storeLabel(owned.store), style: ts(16, weight: semiBold)),
                     if (owned.address.isNotEmpty)
                       Row(
                         children: [
@@ -93,9 +96,9 @@ class ItemDetailScreen extends StatelessWidget {
                   ]),
                   const SizedBox(height: 8),
                   _box([
-                    Text('획득기록', style: ts(12, color: AppColors.gray500)),
+                    Text(tr('획득기록', 'Item History'), style: ts(12, color: AppColors.gray500)),
                     const SizedBox(height: 8),
-                    Row(children: [_record('첫 획득', owned.firstAt), _record('방문 인증', '${owned.visits}회'), _record('최근 방문', owned.lastAt)]),
+                    Row(children: [_record(tr('첫 획득', 'First earned'), owned.firstAt), _record(tr('방문 인증', 'Verified visits'), tr('${owned.visits}회', '${owned.visits}x')), _record(tr('최근 방문', 'Last visit'), owned.lastAt)]),
                   ]),
                 ],
               ),
@@ -107,19 +110,19 @@ class ItemDetailScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
               child: ButtonPair(
                 GameButton(
-                  '자랑하기',
+                  tr('자랑하기', 'Show Off'),
                   kind: GameButtonKind.secondary,
                   onTap: () {
                     final state = GameState.instance;
-                    final added = state.addNews(id, '아이템 자랑', '${state.nickname}님이 ${item.name} 아이템을 자랑했어요!');
-                    showNotReady(context, added ? '확성기에 자랑했어요' : '이미 자랑한 아이템이에요');
+                    final added = state.addNews(id, '아이템 자랑', tr('${state.nickname}님이 ${item.name} 아이템을 자랑했어요!', '${state.nickname} showed off their ${trData(item.name)}!'));
+                    showNotReady(context, added ? tr('확성기에 자랑했어요', 'Shouted it out!') : tr('이미 자랑한 아이템이에요', "You've already shown this one off"));
                   },
                 ),
                 GameButton(
-                  '내 방에 배치하기',
+                  tr('내 방에 배치하기', 'Place in Room'),
                   onTap: () {
                     GameState.instance.placeInRoom(id);
-                    showNotReady(context, '${GameState.instance.room.name}에 배치했어요');
+                    showNotReady(context, tr('${GameState.instance.room.name}에 배치했어요', 'Added to ${trData(GameState.instance.room.name)}'));
                   },
                 ),
               ),

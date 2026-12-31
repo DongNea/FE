@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/data_en.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/mock/mock_data.dart';
 import '../../../shared/models/models.dart';
@@ -18,7 +20,7 @@ class MegaphoneScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: const AppTopBar('확성기'),
+    appBar: AppTopBar(tr('확성기', 'Megaphone')),
     body: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       itemCount: _news.length,
@@ -27,7 +29,7 @@ class MegaphoneScreen extends StatelessWidget {
         final (art, title, body) = _news[i];
         // 소식을 누르면 그 사람의 방을 구경한다 (ROOM-07).
         return InkWell(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VisitRoomScreen(owner: '다른 사람의 이름'))),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VisitRoomScreen(owner: tr('다른 사람의 이름', 'Neighbor')))),
           child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Row(
@@ -44,7 +46,7 @@ class MegaphoneScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: ts(16, weight: semiBold)),
+                    Text(trData(title), style: ts(16, weight: semiBold)),
                     Text(body, style: ts(14)),
                   ],
                 ),

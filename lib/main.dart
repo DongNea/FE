@@ -4,10 +4,12 @@ import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 
 import 'app.dart';
 import 'core/constants/app_config.dart';
+import 'core/l10n/l10n.dart';
 import 'features/auth/data/auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await L10n.load();
   await _initMap();
   runApp(DongneApp(auth: AuthRepository.create()));
 }
