@@ -10,6 +10,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/login_screen.dart';
 import 'language_dialog.dart';
 import 'profile_edit_screen.dart';
+import 'quest_time_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.auth});
@@ -81,6 +82,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => LoginScreen(auth: widget.auth)), (_) => false);
   }
 
+  Future<void> _questTime() async {
+    final minutes = await showQuestTimeSheet(context, GameState.instance.questResetMinutes);
+    if (minutes == null || minutes == GameState.instance.questResetMinutes) return;
+    GameState.instance.setQuestReset(minutes);
+    if (mounted) showNotReady(context, tr('바꾼 시간은 다음 날부터 적용돼요', 'The new time applies from the next day'));
+  }
+
   Widget _row(String label, VoidCallback onTap) => ListTile(
     contentPadding: EdgeInsets.zero,
     dense: true,
@@ -132,6 +140,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 12),
               _row(tr('로그아웃', 'Log Out'), _logout),
               _row(tr('계정탈퇴', 'Delete Account'), _delete),
+              const SizedBox(height: 32),
+              Text(tr('퀘스트', 'Quest'), style: ts(20, weight: semiBold)),
+              const SizedBox(height: 12),
+              _row(tr('퀘스트 시간 변경', 'Change Quest Time'), _questTime),
             ],
           ),
         ),

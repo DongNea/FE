@@ -36,7 +36,7 @@ List<Widget> _myRecords(Store store) {
     return [
       Row(
         children: [
-          const Sprite(Arts.mystery, size: 56),
+          const Sprite(Arts.mysteryBox, size: 56),
           const SizedBox(width: 12),
           Expanded(child: Text(tr('아직 인증한 사람이 없어요.\n첫 리뷰를 남기고 아이템을 만들어보세요!', "No one's checked in yet.\nBe the first to review and make an item!"), style: ts(14, color: AppColors.gray500))),
         ],
@@ -123,7 +123,7 @@ class _StoreDetailState extends State<_StoreDetail> {
   static const _photos = [AppImages.store1, AppImages.store2, AppImages.store3];
   static const _reviews = [('메뉴가 다양해요', 222), ('건강한 맛이에요', 102), ('재료가 신선해요', 94), ('청결해요', 63), ('양이 많아요', 63)];
   static const _items = [
-    (Arts.mystery, '미발견 아이템', null),
+    (Arts.mysteryBox, '미발견 아이템', null),
     (Arts.bookshelf, '아이템명', false),
     (Arts.toaster, '아이템명', true),
     (Arts.woodSofa, '아이템명', true),

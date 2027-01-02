@@ -59,7 +59,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> with SingleTicker
     final reward = RewardScreen(storeName: info.storeName, receiptKey: info.key, itemId: state.visits.first.itemId, tickets: tickets);
     // 인증이 끝나면 카메라·확인 화면은 지워서, 뒤로 가면 지도로 돌아간다.
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => firstVisit ? ItemCreateScreen(storeName: info.storeName, next: reward) : reward),
+      MaterialPageRoute<void>(builder: (_) => firstVisit ? ItemCreateScreen(storeName: info.storeName, item: itemById(reward.itemId).asset, next: reward) : reward),
       (route) => route.isFirst,
     );
   }

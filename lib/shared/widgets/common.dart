@@ -105,9 +105,10 @@ class PillChip extends StatelessWidget {
     this.icon,
     this.outlined = true,
     this.fontSize = 16,
+    this.dropdown = false,
   });
   final String label;
-  final bool selected, outlined;
+  final bool selected, outlined, dropdown;
   final VoidCallback onTap;
   final String? icon;
   final double fontSize;
@@ -130,6 +131,7 @@ class PillChip extends StatelessWidget {
             trData(label),
             style: ts(fontSize, color: selected ? Colors.white : (outlined ? AppColors.black : AppColors.gray600), height: 1.2),
           ),
+          if (dropdown) Icon(Icons.arrow_drop_down, size: 18, color: selected ? Colors.white : AppColors.gray600),
         ],
       ),
     ),

@@ -20,7 +20,7 @@ class QuestStatusScreen extends StatefulWidget {
 
 class _QuestStatusScreenState extends State<QuestStatusScreen> {
   /// 오늘 인증한 기록
-  List<Visit> get _visited => GameState.instance.visits.where((v) => v.verifiedOn == today()).toList();
+  List<Visit> get _visited => GameState.instance.visits.where((v) => v.questDay == GameState.instance.questDay).toList();
   int _index = 0;
 
   Widget _arrow(bool left) => GestureDetector(

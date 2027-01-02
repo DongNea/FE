@@ -97,8 +97,9 @@ class Owned {
   );
 }
 
-String today() {
-  final d = DateTime.now();
+String today() => _date(DateTime.now());
+
+String _date(DateTime d) {
   String two(int v) => v.toString().padLeft(2, '0');
   return '${d.year}.${two(d.month)}.${two(d.day)}';
 }
@@ -110,6 +111,20 @@ class GameState extends ChangeNotifier {
   static const _storage = FlutterSecureStorage();
 
   int tickets = 45;
+
+  final _questClock = QuestClock();
+
+  /// 설정에서 고른 리셋 시각 (자정부터 센 분). 기본 오전 9시.
+  int get questResetMinutes => _questClock.chosenMinutes;
+
+  /// 리셋 시각 전이면 아직 어제의 퀘스트다.
+  String get questDay => _date(_questClock.dayAt(DateTime.now()));
+
+  /// 바꾼 시각은 다음 날부터 적용된다.
+  void setQuestReset(int minutes) {
+    _questClock.change(minutes, DateTime.now());
+    _changed();
+  }
   List<Owned> owned = _sampleOwned();
   List<Room> rooms = _sampleRooms();
 
@@ -137,9 +152,9 @@ class GameState extends ChangeNotifier {
 
   void setPlaces(List<Store> value, {bool nearMe = false}) {
     places = value;
-    if (_questPool.isEmpty || _questDate != today() || (nearMe && !_questNearMe)) {
+    if (_questPool.isEmpty || _questDate != questDay || (nearMe && !_questNearMe)) {
       _questPool = value;
-      _questDate = today();
+      _questDate = questDay;
       _questNearMe = nearMe;
     }
     notifyListeners();
@@ -153,10 +168,10 @@ class GameState extends ChangeNotifier {
   /// 오늘 제안하는 퀘스트 5곳. 날짜가 바뀌면 새로 뽑힌다.
   List<Quest> get quests {
     final pool = _questPool.isEmpty ? mockStores : _questPool;
-    return dailyQuests(pool, today(), done: {for (final v in completedQuests) if (v.verifiedOn == today()) v.storeId});
+    return dailyQuests(pool, questDay, done: {for (final v in completedQuests) if (v.questDay == questDay) v.storeId});
   }
 
-  int get questsDoneToday => completedQuests.where((v) => v.verifiedOn == today()).length;
+  int get questsDoneToday => completedQuests.where((v) => v.questDay == questDay).length;
 
   /// 영수증 인증을 기록하고 보상을 준다. 돌려주는 값은 받은 티켓 수.
   int recordVisit({required Store? store, required String name, required String address, required String paidDate, required String key}) {
@@ -176,6 +191,7 @@ class GameState extends ChangeNotifier {
         longitude: store?.longitude,
         paidDate: paidDate,
         verifiedOn: today(),
+        questDay: questDay,
         itemId: itemId,
         key: key,
         quest: quest,
@@ -205,6 +221,7 @@ class GameState extends ChangeNotifier {
   Future<void> reset() async {
     await _storage.delete(key: _key);
     tickets = 45;
+    _questClock.load(const {});
     visits = [];
     news = [];
     owned = _sampleOwned();
@@ -224,6 +241,7 @@ class GameState extends ChangeNotifier {
       final loadedRooms = [for (final r in j['rooms'] as List) Room.fromJson(r as Map<String, dynamic>)];
       final loadedOwned = [for (final o in j['owned'] as List) Owned.fromJson(o as Map<String, dynamic>)];
       tickets = j['tickets'] as int;
+      _questClock.load(j);
       visits = [for (final v in (j['visits'] as List? ?? const [])) Visit.fromJson(v as Map<String, dynamic>)];
       news = [for (final n in (j['news'] as List? ?? const [])) News.fromJson(n as Map<String, dynamic>)];
       owned = loadedOwned;
@@ -242,6 +260,7 @@ class GameState extends ChangeNotifier {
           key: _key,
           value: jsonEncode({
             'tickets': tickets,
+            ..._questClock.toJson(),
             'owned': [for (final o in owned) o.toJson()],
             'rooms': [for (final r in rooms) r.toJson()],
             'active': active,

@@ -44,11 +44,15 @@ class Visit {
     required this.key,
     this.quest = false,
     this.keywords = const [],
-  });
+    String? questDay,
+  }) : questDay = questDay ?? verifiedOn;
   final String storeId, store, address, itemId, key;
 
   /// 'yyyy.MM.dd'. 탐험 기록은 결제 날짜를 쓴다.
   final String paidDate, verifiedOn;
+
+  /// 퀘스트에서 치는 날짜. 리셋 시간 전에 인증하면 전날이 된다.
+  final String questDay;
   final int category;
   final double? latitude, longitude;
   final bool quest;
@@ -67,11 +71,12 @@ class Visit {
     key: key,
     quest: quest,
     keywords: value,
+    questDay: questDay,
   );
 
   Map<String, Object?> toJson() => {
     'id': storeId, 'st': store, 'a': address, 'c': category, 'lat': latitude, 'lng': longitude,
-    'p': paidDate, 'v': verifiedOn, 'i': itemId, 'k': key, 'q': quest, 'w': keywords,
+    'p': paidDate, 'v': verifiedOn, 'i': itemId, 'k': key, 'q': quest, 'w': keywords, 'd': questDay,
   };
 
   static Visit fromJson(Map<String, dynamic> j) => Visit(
@@ -87,6 +92,7 @@ class Visit {
     key: j['k'] as String,
     quest: j['q'] as bool,
     keywords: [for (final w in j['w'] as List) w as String],
+    questDay: j['d'] as String?,
   );
 }
 
@@ -95,4 +101,51 @@ class News {
   final String itemId, title, body;
   Map<String, Object> toJson() => {'i': itemId, 't': title, 'b': body};
   static News fromJson(Map<String, dynamic> j) => News(j['i'] as String, j['t'] as String, j['b'] as String);
+}
+
+/// 일일 퀘스트 리셋 시각. 바꾼 시각은 다음 날부터 적용한다.
+/// 바로 적용하면 '오늘'이 어제로 밀려서 하루 3개 제한이 다시 풀린다.
+class QuestClock {
+  static const defaultMinutes = 9 * 60;
+
+  /// 자정부터 센 분
+  int minutes = defaultMinutes;
+  int? pendingMinutes;
+  DateTime? pendingFrom;
+
+  /// 설정 화면에 보여줄 값
+  int get chosenMinutes => pendingMinutes ?? minutes;
+
+  /// [now]에 해당하는 퀘스트 날짜. 리셋 전이면 전날이다.
+  DateTime dayAt(DateTime now) {
+    final from = pendingFrom;
+    if (from != null && !now.isBefore(from)) {
+      minutes = pendingMinutes!;
+      pendingMinutes = pendingFrom = null;
+    }
+    final passed = now.hour * 60 + now.minute >= minutes;
+    return DateTime(now.year, now.month, passed ? now.day : now.day - 1);
+  }
+
+  void change(int value, DateTime now) {
+    final day = dayAt(now);
+    if (value == minutes) {
+      pendingMinutes = pendingFrom = null;
+      return;
+    }
+    var from = DateTime(day.year, day.month, day.day + 1, value ~/ 60, value % 60);
+    if (!from.isAfter(now)) from = DateTime(from.year, from.month, from.day + 1, value ~/ 60, value % 60);
+    pendingMinutes = value;
+    pendingFrom = from;
+  }
+
+  void load(Map<String, dynamic> j) {
+    minutes = j['reset'] as int? ?? defaultMinutes;
+    pendingMinutes = j['resetNext'] as int?;
+    pendingFrom = DateTime.tryParse(j['resetFrom'] as String? ?? '');
+    if (pendingFrom == null) pendingMinutes = null;
+    if (pendingMinutes == null) pendingFrom = null;
+  }
+
+  Map<String, dynamic> toJson() => {'reset': minutes, 'resetNext': pendingMinutes, 'resetFrom': pendingFrom?.toIso8601String()};
 }

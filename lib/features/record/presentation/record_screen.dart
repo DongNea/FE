@@ -9,6 +9,8 @@ import '../../../shared/state/game_state.dart';
 import '../../../shared/widgets/common.dart';
 import '../../map/presentation/map_header.dart';
 import '../data/record_style.dart';
+import '../data/region.dart';
+import 'region_sheet.dart';
 import 'record_customize_screen.dart';
 import 'record_item_sheet.dart';
 import 'record_map.dart';
@@ -30,6 +32,31 @@ class _RecordScreenState extends State<RecordScreen> {
   StoreCategory? _category;
   String _query = '';
 
+  /// 고른 지역(Region.key). 비어 있으면 내 탐험 전체.
+  Set<String> _regions = {};
+
+  /// 인증 기록이 있는 지역. 최근에 다녀온 순서.
+  List<Region> get _visitedRegions {
+    final found = <String, Region>{};
+    for (final v in GameState.instance.visits) {
+      final region = Region.fromAddress(v.address);
+      if (region != null) found.putIfAbsent(region.key, () => region);
+    }
+    return found.values.toList();
+  }
+
+  String get _regionLabel {
+    final names = [for (final r in _visitedRegions) if (_regions.contains(r.key)) r.name];
+    if (names.isEmpty) return tr('지역설정하기', 'Set Region');
+    if (names.length == 1) return names.first;
+    return tr('${names.first} 외 ${names.length - 1}곳', '${names.first} +${names.length - 1}');
+  }
+
+  Future<void> _pickRegions() async {
+    final picked = await showRegionSheet(context, _visitedRegions, _regions);
+    if (picked != null && mounted) setState(() => _regions = picked);
+  }
+
   /// 고른 기간·카테고리·검색어에 맞는 인증 기록. 날짜는 결제 날짜 기준.
   List<Visit> get _visits {
     final (start, end) = _dates;
@@ -40,8 +67,8 @@ class _RecordScreenState extends State<RecordScreen> {
         if (v.paidDate.compareTo(from) >= 0 &&
             v.paidDate.compareTo(to) <= 0 &&
             (_category == null || v.category == _category!.index) &&
-            v.store.contains(_query) ||
-            storeLabel(v.store).toLowerCase().contains(_query.toLowerCase()))
+            (_regions.isEmpty || _regions.contains(Region.fromAddress(v.address)?.key)) &&
+            (v.store.contains(_query) || storeLabel(v.store).toLowerCase().contains(_query.toLowerCase())))
           v,
     ];
   }
@@ -166,14 +193,15 @@ class _RecordScreenState extends State<RecordScreen> {
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            PillChip(tr('내 탐험 전체', 'All My Trips'), fontSize: 14, outlined: false, selected: true, onTap: () {}),
+                            PillChip(tr('내 탐험 전체', 'All My Trips'), fontSize: 14, outlined: false, selected: _regions.isEmpty, onTap: () => setState(() => _regions = {})),
                             const SizedBox(width: 4),
                             PillChip(
-                              tr('지역설정하기', 'Set Region'),
+                              _regionLabel,
                               fontSize: 14,
                               outlined: false,
-                              selected: false,
-                              onTap: () => showNotReady(context, tr('지역 설정은 아직 준비 중이에요', 'Picking an area is coming soon')),
+                              selected: _regions.isNotEmpty,
+                              dropdown: true,
+                              onTap: _pickRegions,
                             ),
                           ],
                         ),

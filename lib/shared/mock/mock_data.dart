@@ -14,6 +14,7 @@ class Arts {
   static const espressoPin = ItemArt(AppItems.espressoPin);
   static const mysteryPin = ItemArt(AppItems.mysteryPin);
   static const mystery = ItemArt(AppItems.mystery);
+  static const mysteryBox = ItemArt(AppItems.mysteryBox);
   static const bookshelf = ItemArt(AppItems.bookshelf, w: 4.45, h: 2.9667, left: -3.318);
   static const toaster = ItemArt(AppItems.toaster, w: 4, h: 1.1976, top: -0.0946);
 }
